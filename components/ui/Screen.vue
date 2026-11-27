@@ -1,0 +1,22 @@
+<script setup lang="ts">
+/**
+ * Isi satu layar di dalam bingkai aplikasi.
+ * Bingkainya sendiri (AppShell) kini hidup di layout supaya bilah navigasi
+ * bawah tetap diam saat konten bergeser antar-tab.
+ */
+withDefaults(defineProps<{
+  /** Sisakan ruang bawah untuk FloatingBottomNav */
+  withNav?: boolean
+  /** Lepas padding samping 20px */
+  flush?: boolean
+}>(), { withNav: true, flush: false })
+</script>
+
+<template>
+  <div
+    class="flex min-h-full flex-col pt-safe"
+    :class="[flush ? '' : 'px-5', withNav ? 'pb-[116px]' : 'pb-6']"
+  >
+    <slot />
+  </div>
+</template>
