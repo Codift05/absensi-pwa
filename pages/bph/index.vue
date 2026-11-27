@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  Users, ShieldAlert, CalendarPlus, MonitorPlay, FileSpreadsheet, ChevronRight,
+  ShieldAlert, CalendarPlus, MonitorPlay, FileSpreadsheet, ChevronRight,
   CheckCircle2, UserRound, Download, Radar, ArrowLeftRight,
 } from 'lucide-vue-next'
 import { fmtPercent } from '~/utils/format'
