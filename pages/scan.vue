@@ -178,15 +178,15 @@ function reset() {
           src="/illustrations/checkin-success.webp"
           alt="Presensi berhasil tercatat"
           decoding="async"
-          class="h-32 w-32 object-contain pointer-events-none select-none"
+          class="h-24 w-24 object-contain pointer-events-none select-none"
         >
 
-        <h2 class="mt-4 text-h1 font-bold text-text-primary">Presensi Tercatat</h2>
-        <p class="mt-1 text-body text-text-muted max-w-[30ch]">{{ result.title }}</p>
+        <h2 class="mt-3 text-h1 font-bold text-text-primary">Presensi Tercatat</h2>
+        <p class="mt-1 text-caption text-text-muted max-w-[30ch]">{{ result.title }}</p>
 
-        <div class="mt-6 w-full ds-card p-5">
+        <div class="mt-4 w-full ds-card p-4">
           <p class="text-caption font-medium text-text-muted">Poin diperoleh</p>
-          <p class="mt-0.5 text-hero font-extrabold text-emerald-deep tabular-nums">
+          <p class="mt-0.5 text-[26px] font-extrabold leading-tight text-emerald-deep tabular-nums">
             +{{ fmtPoints(result.points) }}
           </p>
 
@@ -273,16 +273,14 @@ function reset() {
 
       <!-- Input PIN -->
       <div v-show="mode === 'pin'" class="flex flex-1 flex-col">
-        <div class="ds-card p-6 text-center">
-          <span class="ds-icon-pill mx-auto bg-tint text-emerald-deep" style="width:56px;height:56px" aria-hidden="true">
-            <KeyRound :size="26" :stroke-width="2" />
-          </span>
-          <h2 class="mt-3 text-h1 font-bold text-text-primary">PIN Sesi Kegiatan</h2>
-          <p class="mt-1 text-body text-text-muted">
+        <div class="ds-card p-4 text-center">
+          <KeyRound :size="24" :stroke-width="1.9" class="mx-auto text-emerald-deep" aria-hidden="true" />
+          <h2 class="mt-2.5 text-h2 font-bold text-text-primary">PIN Sesi Kegiatan</h2>
+          <p class="mt-0.5 text-caption text-text-muted">
             Masukkan 6 digit PIN yang dibacakan panitia.
           </p>
 
-          <div class="mt-6 flex justify-between gap-2">
+          <div class="mt-4 flex justify-between gap-2">
             <input
               v-for="(_, i) in 6"
               :key="i"
@@ -292,7 +290,7 @@ function reset() {
               inputmode="numeric"
               autocomplete="one-time-code"
               maxlength="6"
-              class="ds-input h-14 flex-1 px-0 text-center text-h1 font-bold tabular-nums"
+              class="ds-input h-12 flex-1 px-0 text-center text-h2 font-bold tabular-nums"
               :aria-label="`Digit ke-${i + 1}`"
               @input="onPinInput(i, $event)"
               @keydown="onPinKey(i, $event)"
