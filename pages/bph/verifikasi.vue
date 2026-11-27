@@ -121,56 +121,77 @@ const TYPE_LABEL = { REGULER_H1: 'Reguler H-1', DARURAT_HARI_H: 'Darurat Hari-H'
   <UiScreen>
     <UiScreenHeader title="Verifikasi & Pembinaan" subtitle="Izin, poin proker, dan catatan insiden" back="/bph" />
 
-    <UiSegmentedFilter v-model="tab" :options="TABS" class="mb-4" />
+    <UiSegmentedFilter v-model="tab" :options="TABS" class="mb-3" />
 
     <!-- ============================ IZIN ============================ -->
     <template v-if="tab === 'izin'">
-      <UiSegmentedFilter v-model="leaveStatus" :options="LEAVE_FILTERS" class="mb-4" />
+      <!-- Sub-filter teks bergaris bawah (menghindari dua tumpuk pil hitam) -->
+      <div class="mb-3 flex gap-5 border-b border-hairline px-1">
+        <button
+          v-for="f in LEAVE_FILTERS"
+          :key="f.value"
+          type="button"
+          class="relative pb-2.5 text-caption font-semibold transition-colors"
+          :class="leaveStatus === f.value ? 'text-ink' : 'text-text-muted hover:text-ink'"
+          @click="leaveStatus = f.value"
+        >
+          {{ f.label }}
+          <span
+            v-if="leaveStatus === f.value"
+            aria-hidden="true"
+            class="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-ink"
+          />
+        </button>
+      </div>
 
-      <div v-if="leaves?.items?.length" class="space-y-2.5">
-        <article v-for="l in leaves.items" :key="l.id" class="ds-card p-4" style="border-radius:18px">
+      <div v-if="leaves?.items?.length" class="ds-card divide-y divide-hairline overflow-hidden" style="border-radius:20px">
+        <article v-for="l in leaves.items" :key="l.id" class="px-4 py-3.5">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-              <h3 class="text-h2 font-semibold text-text-primary truncate">{{ l.fullName }}</h3>
-              <p class="text-caption text-text-muted">{{ l.noReg }}</p>
+              <h3 class="text-body font-semibold text-text-primary truncate">{{ l.fullName }}</h3>
+              <p class="text-[11px] text-text-muted">{{ l.noReg }} · {{ TYPE_LABEL[l.leaveType] }}</p>
             </div>
             <span
-              class="ds-badge shrink-0"
-              :style="l.quotaFull ? 'background:#FFEDD5;color:#C2410C' : 'background:#F3F4F6;color:#4B5563'"
+              class="shrink-0 text-[11px] font-semibold tabular-nums"
+              :style="l.quotaFull ? 'color:#C2410C' : 'color:#5B6472'"
             >Kuota {{ l.quotaLabel }}</span>
           </div>
 
-          <div class="mt-2.5 rounded-2xl bg-canvas p-3">
-            <p class="text-caption font-semibold text-text-primary">{{ l.eventTitle }}</p>
-            <p class="text-caption text-text-muted">{{ l.dateLabel }}</p>
-            <div class="mt-1.5 flex flex-wrap gap-1.5">
-              <span class="ds-badge bg-surface text-text-muted">{{ TYPE_LABEL[l.leaveType] }}</span>
-            </div>
-            <p class="mt-2 text-body text-text-primary">{{ l.reason }}</p>
+          <p class="mt-2 text-caption font-semibold text-text-primary">
+            {{ l.eventTitle }} · <span class="font-normal text-text-muted">{{ l.dateLabel }}</span>
+          </p>
+          <p class="mt-0.5 text-caption text-text-muted leading-relaxed">{{ l.reason }}</p>
+
+          <div v-if="l.approvalStatus === 'PENDING' || l.letterUrl" class="mt-2.5 flex items-center justify-between gap-2">
             <a
               v-if="l.letterUrl" :href="l.letterUrl" target="_blank" rel="noopener noreferrer"
-              class="mt-1 inline-flex min-h-[44px] items-center gap-1 text-caption font-semibold text-emerald-deep"
+              class="inline-flex min-h-[32px] items-center gap-1 text-[11px] font-semibold text-emerald-deep"
             >
-              <Link2 :size="13" :stroke-width="2.2" /> Buka surat izin
+              <Link2 :size="12" :stroke-width="2.2" /> Surat izin <ArrowUpRight :size="11" :stroke-width="2.2" />
             </a>
+            <span v-else />
+
+            <div v-if="l.approvalStatus === 'PENDING'" class="flex items-center gap-1.5">
+              <button
+                type="button"
+                class="ds-tap inline-flex h-8 items-center gap-1 rounded-full bg-canvas px-3 text-[11px] font-semibold text-text-primary"
+                :disabled="busyId === l.id"
+                @click="review(l.id, 'REJECT')"
+              >
+                <X :size="12" :stroke-width="2.4" /> Tolak
+              </button>
+              <button
+                type="button"
+                class="ds-tap inline-flex h-8 items-center gap-1 rounded-full bg-emerald-deep px-3.5 text-[11px] font-semibold text-white"
+                :disabled="busyId === l.id"
+                @click="review(l.id, 'APPROVE')"
+              >
+                <Check :size="12" :stroke-width="2.4" /> Setujui
+              </button>
+            </div>
           </div>
 
-          <div v-if="l.approvalStatus === 'PENDING'" class="mt-3 flex gap-2">
-            <button
-              type="button" class="ds-btn-primary ds-tap flex-1" style="min-height:44px;padding:11px 16px"
-              :disabled="busyId === l.id" @click="review(l.id, 'APPROVE')"
-            >
-              <CheckCircle2 :size="16" :stroke-width="2.2" /> Setujui
-            </button>
-            <button
-              type="button" class="ds-btn-ghost ds-tap flex-1" style="min-height:44px"
-              :disabled="busyId === l.id" @click="review(l.id, 'REJECT')"
-            >
-              <XCircle :size="16" :stroke-width="2.2" /> Tolak
-            </button>
-          </div>
-
-          <p v-else-if="l.reviewNote" class="mt-2.5 rounded-xl bg-canvas px-3 py-2 text-caption text-text-muted">
+          <p v-if="l.approvalStatus !== 'PENDING' && l.reviewNote" class="mt-1.5 border-l-2 border-hairline pl-2.5 text-caption text-text-muted">
             Catatan: {{ l.reviewNote }}
           </p>
         </article>
@@ -186,44 +207,48 @@ const TYPE_LABEL = { REGULER_H1: 'Reguler H-1', DARURAT_HARI_H: 'Darurat Hari-H'
 
     <!-- ========================= POIN PROKER ========================= -->
     <template v-else-if="tab === 'proker'">
-      <div class="ds-card mb-4 p-4">
-        <div class="flex items-start gap-3">
-          <span class="ds-icon-pill bg-tint text-emerald-deep" aria-hidden="true"><Gift :size="18" :stroke-width="2" /></span>
-          <div>
-            <h3 class="text-h2 font-semibold text-text-primary">Poin Tambahan Program Kerja</h3>
-            <p class="mt-0.5 text-body text-text-muted">
-              Diberikan untuk pelaksanaan program kerja divisi non-kepanitiaan (PROKER_BONUS, Pasal 13).
-            </p>
-          </div>
-        </div>
-        <button type="button" class="ds-btn-primary ds-tap mt-4 w-full" @click="bonusSheet = true">
-          <Plus :size="18" :stroke-width="2.4" /> Berikan Poin Proker
+      <div class="bg-ink p-4 text-white" style="border-radius:22px">
+        <p class="text-[11px] font-medium text-white/60">Pasal 13 · Bonus Divisi</p>
+        <h3 class="mt-0.5 text-body font-semibold text-white">Poin Tambahan Program Kerja</h3>
+        <p class="mt-1 text-caption text-white/75 leading-relaxed">
+          Diberikan untuk pelaksanaan program kerja divisi non-kepanitiaan.
+        </p>
+        <button
+          type="button"
+          class="ds-tap mt-3.5 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-white text-caption font-semibold text-ink"
+          @click="bonusSheet = true"
+        >
+          <Plus :size="15" :stroke-width="2.4" /> Berikan Poin Proker
         </button>
       </div>
     </template>
 
     <!-- ============================ INSIDEN ========================== -->
     <template v-else>
-      <button type="button" class="ds-btn-dark ds-tap mb-4 w-full" @click="incidentSheet = true">
-        <NotebookPen :size="18" :stroke-width="2.2" /> Catat Dugaan Pelanggaran
+      <button
+        type="button"
+        class="ds-tap mb-3.5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-caption font-semibold text-white"
+        @click="incidentSheet = true"
+      >
+        <NotebookPen :size="16" :stroke-width="2.2" /> Catat Dugaan Pelanggaran
       </button>
 
-      <div v-if="incidents?.items?.length" class="space-y-2.5">
-        <article v-for="i in incidents.items" :key="i.id" class="ds-card p-4" style="border-radius:18px">
+      <div v-if="incidents?.items?.length" class="ds-card divide-y divide-hairline overflow-hidden" style="border-radius:20px">
+        <article v-for="i in incidents.items" :key="i.id" class="px-4 py-3.5">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-              <h3 class="text-h2 font-semibold text-text-primary truncate">{{ i.fullName }}</h3>
-              <p class="text-caption text-text-muted">
+              <h3 class="text-body font-semibold text-text-primary truncate">{{ i.fullName }}</h3>
+              <p class="text-[11px] text-text-muted">
                 {{ i.noReg }} · {{ i.dateLabel }}<template v-if="i.location"> · {{ i.location }}</template>
               </p>
             </div>
             <span
-              class="ds-badge shrink-0"
-              :style="i.isCounseled ? 'background:#D1FAE5;color:#047857' : 'background:#F3F4F6;color:#4B5563'"
+              class="shrink-0 text-[11px] font-semibold"
+              :style="i.isCounseled ? 'color:#047857' : 'color:#5B6472'"
             >{{ i.isCounseled ? 'Sudah dibina' : 'Belum dibina' }}</span>
           </div>
-          <p class="mt-2 text-body text-text-primary">{{ i.chronology }}</p>
-          <p v-if="i.evidenceNotes" class="mt-1.5 text-caption text-text-muted">
+          <p class="mt-1.5 text-caption text-text-primary leading-relaxed">{{ i.chronology }}</p>
+          <p v-if="i.evidenceNotes" class="mt-1 text-[11px] text-text-muted">
             Bukti: {{ i.evidenceNotes }}
           </p>
         </article>
