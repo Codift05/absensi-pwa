@@ -58,63 +58,61 @@ const rankedAppendix = computed(() => {
       @retry="refresh()"
     />
 
-    <!-- Identitas laporan -->
-    <section v-if="report" class="ds-rise mb-4 overflow-hidden bg-tint p-5" style="border-radius:28px">
-      <h2 class="text-h1 font-bold text-text-primary">{{ report.identity.judul }}</h2>
-      <p class="mt-1 text-body text-emerald-deep">
-        {{ report.identity.paguyuban }}<br>{{ report.identity.universitas }}
+    <!-- Identitas laporan (kartu gelap matte kompak) -->
+    <section v-if="report" class="ds-rise mb-3.5 overflow-hidden bg-ink p-4 text-white" style="border-radius:24px">
+      <h2 class="text-[17px] font-bold leading-snug text-white">{{ report.identity.judul }}</h2>
+      <p class="mt-1 text-caption text-white/70">
+        {{ report.identity.paguyuban }} · {{ report.identity.universitas }}
       </p>
-      <p class="mt-2 inline-flex items-center gap-1.5 text-caption font-semibold text-emerald-deep">
-        <BadgeCheck :size="13" :stroke-width="2.4" aria-hidden="true" />
-        Setiap angka di bawah diambil langsung dari catatan presensi.
+      <p class="mt-2 inline-flex items-center gap-1.5 text-caption font-medium text-[#34D399]">
+        <BadgeCheck :size="13" :stroke-width="2.2" aria-hidden="true" />
+        Data diambil langsung dari catatan presensi.
       </p>
 
-      <dl class="mt-4 grid grid-cols-2 gap-3">
+      <dl class="mt-3.5 grid grid-cols-2 gap-3 border-t border-white/10 pt-3">
         <div>
-          <dt class="text-caption text-emerald-deep">Periode Laporan</dt>
-          <dd class="text-h2 font-semibold text-text-primary">{{ report.identity.triwulan }}</dd>
+          <dt class="text-[11px] text-white/60">Periode</dt>
+          <dd class="text-body font-semibold text-white">{{ report.identity.triwulan }}</dd>
         </div>
         <div>
-          <dt class="text-caption text-emerald-deep">Rentang</dt>
-          <dd class="text-caption font-semibold text-text-primary">{{ report.identity.rentang }}</dd>
+          <dt class="text-[11px] text-white/60">Rentang</dt>
+          <dd class="text-caption font-semibold text-white">{{ report.identity.rentang }}</dd>
         </div>
         <div>
-          <dt class="text-caption text-emerald-deep">Beswan Aktif</dt>
-          <dd class="text-h2 font-semibold text-text-primary tabular-nums">{{ report.identity.totalBeswan }}</dd>
+          <dt class="text-[11px] text-white/60">Beswan Aktif</dt>
+          <dd class="text-body font-semibold text-white tabular-nums">{{ report.identity.totalBeswan }}</dd>
         </div>
         <div>
-          <dt class="text-caption text-emerald-deep">Kegiatan Terlaksana</dt>
-          <dd class="text-h2 font-semibold text-text-primary tabular-nums">{{ report.identity.totalKegiatan }}</dd>
+          <dt class="text-[11px] text-white/60">Kegiatan Terlaksana</dt>
+          <dd class="text-body font-semibold text-white tabular-nums">{{ report.identity.totalKegiatan }}</dd>
         </div>
       </dl>
     </section>
 
-    <!-- Ekspor satu klik -->
-    <h2 class="mb-2.5 text-h2 font-semibold text-text-primary">One-Click Export</h2>
-    <div class="mb-5 space-y-2.5">
+    <!-- Ekspor satu klik (satu daftar bersih tanpa lingkaran warna-warni) -->
+    <h2 class="mb-2 text-body font-semibold text-text-primary">Ekspor Laporan</h2>
+    <div class="ds-card mb-4 divide-y divide-hairline overflow-hidden" style="border-radius:22px">
       <button
         v-for="x in EXPORTS"
         :key="x.format"
         type="button"
-        class="ds-card ds-tap flex w-full items-center gap-3 p-3.5 text-left"
-        :style="x.dark ? 'background:#18181B' : ''"
+        class="ds-tap flex w-full items-center gap-3.5 px-4 py-3 text-left"
         @click="download(x.format)"
       >
-        <span
-          class="ds-icon-pill"
-          :style="x.dark ? 'background:rgba(255,255,255,.14);color:#fff' : 'background:#D1FAE5;color:#047857'"
-        ><component :is="x.icon" :size="18" :stroke-width="2" /></span>
+        <component :is="x.icon" :size="18" :stroke-width="1.9" class="shrink-0 text-ink" aria-hidden="true" />
         <span class="min-w-0 flex-1">
-          <span class="block text-h2 font-semibold" :style="x.dark ? 'color:#fff' : ''">{{ x.label }}</span>
-          <span class="block text-caption" :style="x.dark ? 'color:rgba(255,255,255,.65)' : 'color:#6B7280'">
-            {{ x.desc }}
-          </span>
+          <span class="block text-body font-semibold text-text-primary">{{ x.label }}</span>
+          <span class="block text-caption text-text-muted">{{ x.desc }}</span>
         </span>
-        <Download :size="18" :stroke-width="2.2" :style="x.dark ? 'color:#fff' : 'color:#6B7280'" />
+        <Download :size="16" :stroke-width="2" class="shrink-0 text-text-muted" aria-hidden="true" />
       </button>
 
-      <button type="button" class="ds-btn-ghost ds-tap w-full" @click="$router.push('/bph/cetak')">
-        <Printer :size="18" :stroke-width="2.2" /> Pratinjau Cetak / PDF
+      <button type="button" class="ds-tap flex w-full items-center gap-3.5 px-4 py-3 text-left" @click="$router.push('/bph/cetak')">
+        <Printer :size="18" :stroke-width="1.9" class="shrink-0 text-emerald-deep" aria-hidden="true" />
+        <span class="min-w-0 flex-1">
+          <span class="block text-body font-semibold text-emerald-deep">Pratinjau Cetak / PDF</span>
+          <span class="block text-caption text-text-muted">Tata letak siap cetak A4</span>
+        </span>
       </button>
     </div>
 
