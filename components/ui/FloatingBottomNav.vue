@@ -44,7 +44,7 @@ const activeIndex = computed(() => {
   >
     <!-- Apple Liquid Glass Dock: bening optik (opacity rendah + blur 10px + rim refraktif) -->
     <div
-      class="pointer-events-auto relative mb-3.5 grid grid-cols-4 items-center overflow-hidden rounded-full p-1.5"
+      class="pointer-events-auto relative mb-3 grid grid-cols-4 items-center overflow-hidden rounded-full p-1"
       style="
         background: linear-gradient(165deg, rgba(255, 255, 255, 0.36) 0%, rgba(236, 253, 245, 0.14) 50%, rgba(255, 255, 255, 0.26) 100%);
         backdrop-filter: blur(10px) saturate(185%) contrast(1.05);
@@ -71,9 +71,9 @@ const activeIndex = computed(() => {
       <!-- Pil aktif efek lensa mutiara kaca iOS yang meluncur & memantul halus -->
       <span
         aria-hidden="true"
-        class="pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 rounded-full"
+        class="pointer-events-none absolute top-1 bottom-1 left-1 rounded-full"
         :style="{
-          width: `calc((100% - 12px) / ${tabs.length})`,
+          width: `calc((100% - 8px) / ${tabs.length})`,
           transform: `translateX(${activeIndex * 100}%)`,
           transition: 'transform 360ms cubic-bezier(0.34, 1.28, 0.64, 1)',
           background: 'linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(242, 248, 245, 0.84) 100%)',
@@ -87,19 +87,19 @@ const activeIndex = computed(() => {
         v-for="tab in tabs"
         :key="tab.to"
         :to="tab.to"
-        class="ds-tap relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-full py-1.5 transition-colors duration-200"
+        class="ds-tap relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-full py-1 transition-colors duration-200"
         :class="isActive(tab.to) ? 'text-ink' : 'text-[#27272A]/80 hover:text-ink'"
         :aria-current="isActive(tab.to) ? 'page' : undefined"
       >
         <component
           :is="tab.icon"
-          :size="20"
+          :size="19"
           :stroke-width="isActive(tab.to) ? 2.3 : 1.9"
           class="transition-transform duration-200 ease-out"
           :class="isActive(tab.to) ? 'scale-105' : ''"
         />
         <span
-          class="text-[11px] leading-tight"
+          class="text-[10.5px] leading-tight"
           :class="isActive(tab.to) ? 'font-bold text-ink' : 'font-semibold'"
         >{{ tab.label }}</span>
         <span
