@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  CalendarPlus, Plus, MonitorPlay, Play, Square, Search, Loader2, CalendarDays, Users,
+  CalendarPlus, Plus, MonitorPlay, Play, Square, Search, Loader2,
 } from 'lucide-vue-next'
 import { errMessage } from '~/utils/format'
 
