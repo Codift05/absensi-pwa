@@ -29,28 +29,27 @@ async function submit() {
 
 <template>
   <UiScreen :with-nav="false">
-    <div class="flex flex-1 flex-col justify-center py-8">
-      <!-- Medali ilustrasi bulat, mengikuti komposisi Ref2 -->
+    <div class="flex flex-1 flex-col justify-center py-5">
+      <!-- Medali ilustrasi bulat ringkas untuk layar mobile -->
       <div class="ds-rise flex justify-center">
         <div
           class="flex items-end justify-center overflow-hidden rounded-full bg-tint"
-          style="width: 196px; height: 196px"
+          style="width: 148px; height: 148px"
         >
-          <UiSabuaIllustration variant="medallion" :height="196" />
+          <UiSabuaIllustration variant="medallion" :height="148" />
         </div>
       </div>
 
-      <div class="ds-rise mt-6 text-center" style="animation-delay:60ms">
-        <h1 class="text-hero font-extrabold text-text-primary">
+      <div class="ds-rise mt-4 text-center" style="animation-delay:60ms">
+        <h1 class="text-[22px] font-extrabold leading-tight text-text-primary">
           Presensi &amp; Keaktifan Beswan
         </h1>
-        <p class="mt-2 text-body text-text-muted">
-          Paguyuban Sabua Karya Salemba Empat, Universitas Sam Ratulangi Manado.
-          Periode 2025/2026.
+        <p class="mt-1.5 text-caption text-text-muted">
+          Paguyuban Sabua Karya Salemba Empat, UNSRAT Manado · 2025/2026
         </p>
       </div>
 
-      <form class="ds-rise mt-8 space-y-3" style="animation-delay:120ms" @submit.prevent="submit">
+      <form class="ds-rise mt-6 space-y-3" style="animation-delay:120ms" @submit.prevent="submit">
         <div>
           <label for="noreg" class="mb-1.5 block text-caption font-semibold text-text-primary">
             Nomor Registrasi KSE
