@@ -1,0 +1,283 @@
+<script setup lang="ts">
+import QRCode from 'qrcode'
+import { Maximize2, Minimize2, X, Users, CheckCircle2, Clock, Square } from 'lucide-vue-next'
+import { errMessage } from '~/utils/format'
+
+/**
+ * LAYAR PROYEKTOR - Dynamic QR Code (TOTP 20 detik) + PIN Sesi.
+ * Token dihitung 100% di browser panitia; daftar kehadiran langsung
+ * diperbarui tiap 5 detik memakai delta fetch.
+ */
+definePageMeta({ layout: false })
+
+const route = useRoute()
+const toast = useToast()
+const id = computed(() => String(route.params.id))
+
+const { data, error } = await useFetch(`/api/bph/events/${id.value}/projector`, { lazy: false })
+
+useHead({ title: () => `Layar Presensi · ${data.value?.event.title ?? 'PSKSE UNSRAT'}` })
+
+/* --- Penyelarasan jam server vs klien --- */
+const skewMs = ref(0)
+if (data.value?.serverTime) skewMs.value = data.value.serverTime - Date.now()
+
+const secret = computed(() => data.value?.totp.secret)
+const { token, remaining, progress, start } = useTotp({ secret, period: 20, digits: 8, skewMs })
+
+/* --- Gambar QR --- */
+const qrDataUrl = ref('')
+watch(token, async (t) => {
+  if (!t || !data.value) return
+  qrDataUrl.value = await QRCode.toDataURL(`PSKSE:${data.value.event.id}:${t}`, {
+    errorCorrectionLevel: 'M',
+    margin: 1,
+    width: 720,
+    color: { dark: '#111827', light: '#FFFFFF' },
+  })
+}, { immediate: true })
+
+/* --- Live feed: Smart Polling 5 detik dengan delta fetch --- */
+interface Entry {
+  id: string; fullName: string; noReg: string; clock: string
+  lateMinutes: number; onTime: boolean; points: number; method: string | null
+}
+
+const entries = ref<Entry[]>([])
+const counts = ref({ hadir: 0, izin: 0, tepat: 0, telat: 0, totalActive: 0 })
+const flashId = ref<string | null>(null)
+let since: string | null = null
+let poll: ReturnType<typeof setInterval> | undefined
+
+async function fetchLive() {
+  try {
+    const res = await $fetch(`/api/bph/events/${id.value}/live`, {
+      query: since ? { since } : undefined,
+    })
+    counts.value = res.counts
+    if (res.entries.length) {
+      const fresh = res.entries as Entry[]
+      entries.value = [...fresh.slice().reverse(), ...entries.value].slice(0, 60)
+      flashId.value = fresh[fresh.length - 1]!.id
+      setTimeout(() => { flashId.value = null }, 1400)
+    }
+    since = res.now
+  } catch { /* abaikan galat sesaat */ }
+}
+
+/* --- Layar penuh --- */
+const isFullscreen = ref(false)
+async function toggleFullscreen() {
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen()
+      isFullscreen.value = true
+    } else {
+      await document.exitFullscreen()
+      isFullscreen.value = false
+    }
+  } catch { /* abaikan */ }
+}
+
+/* --- Tutup presensi --- */
+const closing = ref(false)
+async function closeAttendance() {
+  if (!confirm('Tutup presensi sekarang? Beswan yang belum hadir tanpa izin disetujui akan ditandai ALFA.')) return
+  closing.value = true
+  try {
+    const res = await $fetch(`/api/bph/events/${id.value}`, { method: 'PATCH', body: { action: 'CLOSE' } })
+    toast.success(`Presensi ditutup · ${res.markedIzin} izin, ${res.markedAlfa} alfa.`)
+    await navigateTo('/bph/agenda')
+  } catch (e) {
+    toast.error(errMessage(e))
+  } finally {
+    closing.value = false
+  }
+}
+
+const percent = computed(() =>
+  counts.value.totalActive ? Math.round((counts.value.hadir / counts.value.totalActive) * 100) : 0,
+)
+
+onMounted(() => {
+  start()
+  fetchLive()
+  poll = setInterval(fetchLive, 5000)
+  document.addEventListener('fullscreenchange', onFs)
+})
+onUnmounted(() => {
+  if (poll) clearInterval(poll)
+  document.removeEventListener('fullscreenchange', onFs)
+})
+function onFs() { isFullscreen.value = !!document.fullscreenElement }
+</script>
+
+<template>
+  <div class="min-h-dvh bg-canvas">
+    <div v-if="error" class="flex min-h-dvh items-center justify-center p-8 text-center">
+      <div>
+        <p class="text-h1 font-bold text-text-primary">Agenda tidak dapat dibuka</p>
+        <p class="mt-1 text-body text-text-muted">{{ errMessage(error) }}</p>
+        <NuxtLink to="/bph/agenda" class="ds-btn-primary ds-tap mt-5 inline-flex">Kembali ke Agenda</NuxtLink>
+      </div>
+    </div>
+
+    <div v-else-if="data" class="mx-auto flex min-h-dvh max-w-[1280px] flex-col p-5 lg:p-8">
+      <!-- Kepala -->
+      <header class="flex items-start justify-between gap-4">
+        <div class="min-w-0">
+          <span class="ds-badge bg-tint text-emerald-deep font-semibold">
+            {{ data.event.categoryLabel }} · poin penuh +{{ data.event.basePoints }}
+          </span>
+          <h1 class="mt-2 truncate text-[clamp(22px,3.2vw,38px)] font-extrabold leading-tight text-text-primary">
+            {{ data.event.title }}
+          </h1>
+          <p class="mt-1 text-body text-text-muted">
+            {{ data.event.dateLabel }} · mulai {{ data.event.startTime }} WITA
+            <template v-if="data.event.location"> · {{ data.event.location }}</template>
+          </p>
+        </div>
+
+        <div class="flex shrink-0 gap-2">
+          <button
+            type="button" class="ds-tap ds-icon-btn bg-surface text-text-primary"
+            :aria-label="isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'"
+            @click="toggleFullscreen"
+          >
+            <component :is="isFullscreen ? Minimize2 : Maximize2" :size="18" :stroke-width="2.2" />
+          </button>
+          <NuxtLink
+            to="/bph/agenda"
+            class="ds-tap ds-icon-btn bg-surface text-text-primary"
+            aria-label="Tutup layar proyektor"
+          >
+            <X :size="18" :stroke-width="2.2" />
+          </NuxtLink>
+        </div>
+      </header>
+
+      <div class="mt-6 grid flex-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <!-- QR + PIN -->
+        <section class="ds-card flex flex-col items-center justify-center p-6 lg:p-10" style="border-radius:28px">
+          <div class="relative">
+            <img
+              v-if="qrDataUrl"
+              :src="qrDataUrl"
+              alt="Kode QR presensi"
+              class="h-auto w-full max-w-[min(58vh,460px)] rounded-[24px]"
+              style="image-rendering: pixelated"
+            >
+            <div
+              v-else
+              class="aspect-square w-[min(58vh,460px)] animate-pulse rounded-[24px] bg-canvas"
+            />
+          </div>
+
+          <!-- Hitung mundur 20 detik -->
+          <div class="mt-5 w-full max-w-[min(58vh,460px)]">
+            <div class="flex items-baseline justify-between">
+              <p class="text-body font-semibold text-text-primary">Kode berganti otomatis</p>
+              <p class="text-h1 font-extrabold tabular-nums text-emerald-deep">{{ remaining }}s</p>
+            </div>
+            <div class="mt-2 h-2.5 overflow-hidden rounded-full bg-canvas">
+              <div
+                class="h-full rounded-full bg-emerald"
+                :style="{ width: `${progress * 100}%`, transition: 'width 250ms linear' }"
+              />
+            </div>
+          </div>
+
+          <!-- PIN Sesi -->
+          <div class="mt-6 w-full max-w-[min(58vh,460px)] rounded-[24px] bg-tint px-5 py-4 text-center">
+            <p class="text-caption font-semibold text-emerald-deep">
+              Tidak bisa memindai? Gunakan PIN Sesi
+            </p>
+            <p class="mt-1 text-[clamp(30px,5vw,48px)] font-extrabold tracking-[0.18em] tabular-nums text-text-primary">
+              {{ data.sessionPin }}
+            </p>
+          </div>
+        </section>
+
+        <!-- Daftar kehadiran langsung -->
+        <aside class="flex flex-col gap-4">
+          <!-- Sepasang statistik berpembatas tipis, mengikuti Ref2 -->
+          <div class="ds-stat-pair">
+            <div class="p-4">
+              <span class="ds-icon-pill mb-2 bg-tint text-emerald-deep" aria-hidden="true">
+                <Users :size="18" :stroke-width="2" />
+              </span>
+              <p class="text-caption text-text-muted">Sudah hadir</p>
+              <p class="ds-figure mt-0.5">
+                <span class="ds-value text-hero">{{ counts.hadir }}</span>
+                <span class="ds-unit">dari {{ counts.totalActive }}</span>
+              </p>
+              <p class="mt-0.5 text-caption font-semibold text-emerald-deep">
+                {{ percent }}% kehadiran
+              </p>
+            </div>
+
+            <span class="ds-divider" aria-hidden="true" />
+
+            <div class="p-4">
+              <span class="ds-icon-pill mb-2" style="background:#FEF3C7;color:#B45309" aria-hidden="true">
+                <Clock :size="18" :stroke-width="2" />
+              </span>
+              <p class="text-caption text-text-muted">Tepat waktu</p>
+              <p class="ds-figure mt-0.5">
+                <span class="ds-value text-hero">{{ counts.tepat }}</span>
+                <span class="ds-unit">orang</span>
+              </p>
+              <p class="mt-0.5 text-caption text-text-muted">{{ counts.telat }} terlambat</p>
+            </div>
+          </div>
+
+          <div class="ds-card flex min-h-0 flex-1 flex-col p-4" style="border-radius:24px">
+            <h2 class="mb-3 text-h2 font-semibold text-text-primary">Presensi Masuk</h2>
+
+            <div class="min-h-0 flex-1 space-y-2 overflow-y-auto no-scrollbar">
+              <TransitionGroup
+                enter-active-class="transition duration-300 ease-out"
+                enter-from-class="opacity-0 -translate-y-2"
+              >
+                <div
+                  v-for="e in entries"
+                  :key="e.id"
+                  class="flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors duration-700"
+                  :style="flashId === e.id ? 'background:#D1FAE5' : 'background:#F6F8F7'"
+                >
+                  <CheckCircle2
+                    :size="18" :stroke-width="2.2"
+                    :style="{ color: e.onTime ? '#047857' : '#B45309' }"
+                    class="shrink-0"
+                  />
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-caption font-semibold text-text-primary">{{ e.fullName }}</span>
+                    <span class="block text-caption text-text-muted">{{ e.noReg }} · {{ e.clock }} WITA</span>
+                  </span>
+                  <span
+                    class="ds-badge shrink-0"
+                    :style="e.onTime ? 'background:#D1FAE5;color:#047857' : 'background:#FEF3C7;color:#B45309'"
+                  >{{ e.onTime ? 'Tepat' : `+${e.lateMinutes}m` }}</span>
+                </div>
+              </TransitionGroup>
+
+              <p v-if="!entries.length" class="py-8 text-center text-body text-text-muted">
+                Menunggu presensi pertama…
+              </p>
+            </div>
+
+            <button
+              type="button"
+              class="ds-btn-dark ds-tap mt-4 w-full"
+              :disabled="closing"
+              @click="closeAttendance"
+            >
+              <Square :size="16" :stroke-width="2.4" />
+              {{ closing ? 'Menutup…' : 'Tutup Presensi & Tandai Alfa' }}
+            </button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</template>
