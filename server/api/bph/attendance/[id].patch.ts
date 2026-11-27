@@ -1,0 +1,66 @@
+import { eq } from 'drizzle-orm'
+import { useDb, schema } from '~~/server/database'
+import { requireBph } from '~~/server/utils/auth'
+import { calcAttendancePoints } from '~~/server/utils/points'
+
+/* ===========================================================================
+   KOREKSI PRESENSI OLEH BPH (Pasal 13 Ayat 4)
+   - is_incomplete    : meninggalkan kegiatan sebelum tuntas → poin 50%
+   - emergency_exempt : bukti darurat terverifikasi ≤ 1×24 jam → poin kembali 100%
+   - status           : koreksi manual HADIR / IZIN / ALFA
+   =========================================================================== */
+
+interface Body {
+  isIncomplete?: boolean
+  emergencyExempt?: boolean
+  status?: 'HADIR' | 'IZIN' | 'ALFA'
+  note?: string
+}
+
+export default defineEventHandler(async (event) => {
+  await requireBph(event)
+  const id = getRouterParam(event, 'id')!
+  const body = await readBody<Body>(event)
+  const db = useDb()
+
+  const [row] = await db.select({
+    att: schema.attendances,
+    basePoints: schema.events.basePoints,
+    alfaPenalty: schema.events.alfaPenalty,
+  })
+    .from(schema.attendances)
+    .innerJoin(schema.events, eq(schema.events.id, schema.attendances.eventId))
+    .where(eq(schema.attendances.id, id))
+    .limit(1)
+
+  if (!row) throw createError({ statusCode: 404, statusMessage: 'Catatan presensi tidak ditemukan.' })
+
+  const att = row.att
+  const status = body?.status ?? att.status
+  const isIncomplete = body?.isIncomplete ?? att.isIncomplete
+  const emergencyExempt = body?.emergencyExempt ?? att.emergencyExempt
+
+  let points: number
+  if (status === 'HADIR') {
+    points = calcAttendancePoints({
+      basePoints: row.basePoints,
+      lateMinutes: att.lateMinutes,
+      isIncomplete,
+      emergencyExempt,
+    }).points
+  } else if (status === 'IZIN') {
+    points = 0
+  } else {
+    points = row.alfaPenalty
+  }
+
+  const [updated] = await db.update(schema.attendances).set({
+    status,
+    isIncomplete,
+    emergencyExempt,
+    pointsEarned: String(points),
+    note: body?.note !== undefined ? (String(body.note).trim() || null) : att.note,
+  }).where(eq(schema.attendances.id, id)).returning()
+
+  return { ok: true, attendance: updated, points }
+})
