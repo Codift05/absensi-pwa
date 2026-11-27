@@ -113,95 +113,102 @@ async function setStatus(id: string, action: 'OPEN' | 'CLOSE') {
         <button
           type="button"
           class="ds-tap ds-icon-btn bg-emerald-deep text-white"
+          style="width:40px;height:40px"
           aria-label="Buat agenda baru"
           @click="sheetOpen = true"
         >
-          <Plus :size="20" :stroke-width="2.4" />
+          <Plus :size="18" :stroke-width="2.4" />
         </button>
       </template>
     </UiScreenHeader>
 
-    <!-- Pencarian -->
-    <div class="relative mb-3">
-      <Search :size="17" :stroke-width="2" class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" />
-      <input v-model="search" type="search" placeholder="Cari nama agenda atau lokasi…" class="ds-input pl-11">
+    <!-- Pencarian ringkas -->
+    <div class="relative mb-2.5">
+      <Search :size="16" :stroke-width="2" class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" />
+      <input
+        v-model="search"
+        type="search"
+        placeholder="Cari agenda atau lokasi…"
+        class="w-full rounded-full bg-surface py-2.5 pl-10 pr-4 text-caption text-text-primary placeholder:text-text-muted outline-none"
+      >
     </div>
 
-    <UiSegmentedFilter v-model="status" :options="FILTERS" class="mb-4" />
+    <UiSegmentedFilter v-model="status" :options="FILTERS" class="mb-3.5" />
 
-    <div v-if="data?.items?.length" class="space-y-2.5">
-      <article v-for="ev in data.items" :key="ev.id" class="ds-card p-4" style="border-radius:18px">
+    <div v-if="data?.items?.length" class="ds-card divide-y divide-hairline overflow-hidden" style="border-radius:20px">
+      <article v-for="ev in data.items" :key="ev.id" class="px-3.5 py-3">
         <div class="flex items-start gap-3">
-          <span class="ds-icon-pill bg-canvas text-text-muted" aria-hidden="true">
-            <CalendarDays :size="18" :stroke-width="2" />
-          </span>
+          <!-- Tanggal ringkas di kiri -->
+          <div class="flex w-9 shrink-0 flex-col items-center justify-center border-r border-hairline pr-2.5 pt-0.5 text-center leading-none" aria-hidden="true">
+            <span class="text-body font-bold text-ink tabular-nums">{{ ev.dateLabel.split(' ')[0] }}</span>
+            <span class="mt-0.5 text-[10px] font-semibold uppercase text-text-muted">{{ ev.dateLabel.split(' ')[1] }}</span>
+          </div>
 
           <div class="min-w-0 flex-1">
-            <h3 class="text-h2 font-semibold text-text-primary">{{ ev.title }}</h3>
-            <p class="text-caption text-text-muted">
-              {{ ev.dateLabel }} · {{ ev.startTime }}<template v-if="ev.endTime">–{{ ev.endTime }}</template> WITA
-              <template v-if="ev.location"> · {{ ev.location }}</template>
-            </p>
-
-            <div class="mt-2 flex flex-wrap gap-1.5">
-              <span class="ds-badge" :style="{ backgroundColor: STATUS_UI[ev.status].bg, color: STATUS_UI[ev.status].fg }">
-                {{ STATUS_UI[ev.status].label }}
-              </span>
-              <span class="ds-badge bg-canvas text-text-muted">{{ ev.categoryLabel }}</span>
-              <span class="ds-badge bg-tint text-emerald-deep">+{{ ev.basePoints }} / {{ ev.alfaPenalty }}</span>
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="text-body font-semibold text-text-primary leading-snug">{{ ev.title }}</h3>
+              <span
+                class="shrink-0 pt-0.5 text-[11px] font-semibold"
+                :style="{ color: STATUS_UI[ev.status].fg }"
+              >{{ STATUS_UI[ev.status].label }}</span>
             </div>
 
-            <p v-if="ev.status !== 'UPCOMING'" class="mt-2 flex items-center gap-1.5 text-caption text-text-muted">
-              <Users :size="13" :stroke-width="2.2" />
-              {{ ev.hadir }} hadir · {{ ev.izin }} izin · {{ ev.alfa }} alfa
+            <p class="mt-0.5 text-caption text-text-muted truncate">
+              {{ ev.startTime }} WITA<template v-if="ev.location"> · {{ ev.location }}</template>
             </p>
+
+            <!-- Baris ringkas: kategori/rekap + aksi kompak tanpa tombol raksasa -->
+            <div class="mt-2 flex items-center justify-between gap-2">
+              <span class="text-[11px] text-text-muted truncate">
+                {{ ev.categoryLabel }} · +{{ ev.basePoints }} pt
+                <template v-if="ev.status !== 'UPCOMING'">
+                  · {{ ev.hadir }}H {{ ev.izin }}I {{ ev.alfa }}A
+                </template>
+              </span>
+
+              <div class="flex shrink-0 items-center gap-1.5">
+                <NuxtLink
+                  v-if="ev.status === 'OPEN'"
+                  :to="`/bph/proyektor/${ev.id}`"
+                  class="ds-tap inline-flex h-8 items-center gap-1 rounded-full bg-ink px-3 text-[11px] font-semibold text-white"
+                >
+                  <MonitorPlay :size="13" :stroke-width="2.2" /> Proyektor
+                </NuxtLink>
+
+                <button
+                  v-if="ev.status === 'OPEN'"
+                  type="button"
+                  class="ds-tap inline-flex h-8 items-center gap-1 rounded-full bg-canvas px-2.5 text-[11px] font-semibold text-coral-ink"
+                  :disabled="busyId === ev.id"
+                  @click="setStatus(ev.id, 'CLOSE')"
+                >
+                  <Loader2 v-if="busyId === ev.id" :size="12" class="animate-spin" />
+                  <Square v-else :size="11" :stroke-width="2.4" />
+                  Tutup
+                </button>
+
+                <button
+                  v-if="ev.status === 'UPCOMING'"
+                  type="button"
+                  class="ds-tap inline-flex h-8 items-center gap-1 rounded-full bg-emerald-deep px-3 text-[11px] font-semibold text-white"
+                  :disabled="busyId === ev.id"
+                  @click="setStatus(ev.id, 'OPEN')"
+                >
+                  <Play :size="11" :stroke-width="2.4" /> Buka
+                </button>
+
+                <button
+                  v-if="ev.status === 'CLOSED'"
+                  type="button"
+                  class="ds-tap inline-flex h-8 items-center gap-1 px-1.5 text-[11px] font-semibold text-text-muted hover:text-ink"
+                  :disabled="busyId === ev.id"
+                  @click="setStatus(ev.id, 'OPEN')"
+                >
+                  <Play :size="11" :stroke-width="2.2" /> Buka lagi
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
-
-        <div class="mt-3 flex gap-2 border-t border-hairline pt-3">
-          <NuxtLink
-            v-if="ev.status === 'OPEN'"
-            :to="`/bph/proyektor/${ev.id}`"
-            class="ds-btn-primary ds-tap flex-1"
-            style="min-height:44px;padding:11px 16px"
-          >
-            <MonitorPlay :size="16" :stroke-width="2.2" /> Layar Proyektor
-          </NuxtLink>
-
-          <button
-            v-if="ev.status === 'UPCOMING'"
-            type="button"
-            class="ds-btn-primary ds-tap flex-1"
-            style="min-height:44px;padding:11px 16px"
-            :disabled="busyId === ev.id"
-            @click="setStatus(ev.id, 'OPEN')"
-          >
-            <Play :size="16" :stroke-width="2.2" /> Buka Presensi
-          </button>
-
-          <button
-            v-if="ev.status === 'OPEN'"
-            type="button"
-            class="ds-btn-ghost ds-tap"
-            style="min-height:44px"
-            :disabled="busyId === ev.id"
-            @click="setStatus(ev.id, 'CLOSE')"
-          >
-            <Loader2 v-if="busyId === ev.id" :size="16" class="animate-spin" />
-            <Square v-else :size="15" :stroke-width="2.4" />
-            Tutup
-          </button>
-
-          <button
-            v-if="ev.status === 'CLOSED'"
-            type="button"
-            class="ds-btn-ghost ds-tap flex-1"
-            style="min-height:44px"
-            :disabled="busyId === ev.id"
-            @click="setStatus(ev.id, 'OPEN')"
-          >
-            <Play :size="15" :stroke-width="2.4" /> Buka Kembali
-          </button>
         </div>
       </article>
     </div>
