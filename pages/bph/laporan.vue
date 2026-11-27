@@ -28,6 +28,15 @@ function download(format: string) {
 const STATUS_COLOR: Record<string, string> = {
   HIJAU: '#047857', KUNING: '#B45309', MERAH: '#C2410C',
 }
+
+const num = (v: number | string) => (typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.')) || 0)
+
+// Urutkan lampiran sebagai peringkat keaktifan (persentase tertinggi -> poin tertinggi -> alfa terendah)
+const rankedAppendix = computed(() => {
+  const list = [...(report.value?.appendix ?? [])]
+  list.sort((a, b) => (b.persen - a.persen) || (num(b.poin) - num(a.poin)) || (a.alfa - b.alfa))
+  return list
+})
 </script>
 
 <template>
