@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  FileText, Plus, Link2, CalendarDays, CheckCircle2, XCircle, Hourglass, AlertTriangle,
+  Plus, Link2, CalendarDays, AlertTriangle, ArrowUpRight,
 } from 'lucide-vue-next'
 import { errMessage } from '~/utils/format'
 
