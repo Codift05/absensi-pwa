@@ -177,57 +177,57 @@ function onVisible() {
       <!-- Jika belum ada agenda dibuka, tampilkan Hero Status Kehadiran bergaya mesh gradient -->
       <section
         v-if="!data?.activeEvents?.length && recap"
-        class="ds-rise mb-3.5 overflow-hidden p-5 text-white"
-        style="border-radius: 28px; background: radial-gradient(circle at 12% 90%, #D97706 0%, transparent 48%), radial-gradient(circle at 88% 12%, #0EA5A4 0%, transparent 55%), linear-gradient(135deg, #065F46 0%, #047857 52%, #0F766E 100%)"
+        class="ds-rise mb-3 overflow-hidden p-4 text-white"
+        style="border-radius: 24px; background: radial-gradient(circle at 12% 90%, #D97706 0%, transparent 48%), radial-gradient(circle at 88% 12%, #0EA5A4 0%, transparent 55%), linear-gradient(135deg, #065F46 0%, #047857 52%, #0F766E 100%)"
       >
         <div class="flex items-center justify-between">
-          <span class="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25">
-            <CalendarDays :size="18" :stroke-width="2" aria-hidden="true" />
+          <span class="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25">
+            <CalendarDays :size="16" :stroke-width="2" aria-hidden="true" />
           </span>
           <NuxtLink
             to="/riwayat"
-            class="ds-tap flex h-10 w-10 items-center justify-center rounded-full bg-white text-ink shadow-sm"
+            class="ds-tap flex h-9 w-9 items-center justify-center rounded-full bg-white text-ink shadow-sm"
             aria-label="Lihat Riwayat Presensi"
           >
-            <ArrowUpRight :size="18" :stroke-width="2.2" aria-hidden="true" />
+            <ArrowUpRight :size="16" :stroke-width="2.2" aria-hidden="true" />
           </NuxtLink>
         </div>
-        <p class="mt-4 text-caption font-medium text-white/80">Tingkat Kehadiran · {{ statusLabel }}</p>
+        <p class="mt-3 text-caption font-medium text-white/80">Tingkat Kehadiran · {{ statusLabel }}</p>
         <div class="mt-1 flex items-end justify-between gap-3">
-          <p class="text-[34px] font-extrabold leading-none tabular-nums">
-            {{ fmtPoints(recap.attendancePercent) }}<span class="text-h2 font-semibold text-white/80">%</span>
+          <p class="text-[28px] font-extrabold leading-none tabular-nums">
+            {{ fmtPoints(recap.attendancePercent) }}<span class="text-body font-semibold text-white/80">%</span>
           </p>
-          <div class="flex items-center gap-1.5 pb-1" aria-hidden="true">
+          <div class="flex items-center gap-1 pb-0.5" aria-hidden="true">
             <span class="h-1.5 w-1.5 rounded-full bg-white/40" />
             <span class="h-2 w-2 rounded-full bg-white/60" />
             <span class="h-2.5 w-2.5 rounded-full bg-white/80" />
-            <span class="h-3.5 w-3.5 rounded-full bg-white" />
+            <span class="h-3 w-3 rounded-full bg-white" />
           </div>
         </div>
       </section>
 
-      <!-- Grid 2x2 Kartu Metrik + Mini Visualisasi Data Asli (pola Credit Factors) -->
-      <section v-if="recap" class="ds-rise mb-3.5 grid grid-cols-2 gap-3" style="animation-delay:60ms">
+      <!-- Grid 2x2 Kartu Metrik + Mini Visualisasi Data Asli (skala kompak mobile) -->
+      <section v-if="recap" class="ds-rise mb-3 grid grid-cols-2 gap-2.5" style="animation-delay:60ms">
         <!-- 1. Total Poin + Mini Bar Sparkline -->
-        <NuxtLink to="/riwayat" class="ds-card ds-tap flex flex-col justify-between p-4">
+        <NuxtLink to="/riwayat" class="ds-card ds-tap flex flex-col justify-between p-3.5">
           <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <Trophy :size="18" :stroke-width="1.8" class="shrink-0 text-ink" aria-hidden="true" />
+            <div class="flex items-center gap-2 min-w-0">
+              <Trophy :size="16" :stroke-width="1.8" class="shrink-0 text-ink" aria-hidden="true" />
               <span class="text-caption font-medium leading-tight text-text-primary">Total<br>Poin</span>
             </div>
-            <ChevronRight :size="15" :stroke-width="2" class="mt-0.5 shrink-0 text-text-muted" aria-hidden="true" />
+            <ChevronRight :size="14" :stroke-width="2" class="mt-0.5 shrink-0 text-text-muted" aria-hidden="true" />
           </div>
 
-          <div class="mt-4 flex items-end justify-between gap-2">
+          <div class="mt-3 flex items-end justify-between gap-2">
             <p class="ds-figure">
-              <span class="ds-value text-[26px] leading-none">{{ fmtPoints(recap.totalPoints) }}</span>
+              <span class="ds-value text-[22px] leading-none">{{ fmtPoints(recap.totalPoints) }}</span>
               <span class="ds-unit">pt</span>
             </p>
-            <div class="flex h-6 items-end gap-[3px]" aria-hidden="true">
+            <div class="flex h-5 items-end gap-[2.5px]" aria-hidden="true">
               <span
                 v-for="(h, idx) in miniBars"
                 :key="idx"
-                class="w-[3px] rounded-full"
+                class="w-[2.5px] rounded-full"
                 :class="idx >= 4 ? 'bg-ink' : 'bg-[#CBD5E1]'"
                 :style="{ height: `${h}%` }"
               />
@@ -236,21 +236,21 @@ function onVisible() {
         </NuxtLink>
 
         <!-- 2. Persentase Hadir + Mini Kurva -->
-        <NuxtLink to="/riwayat" class="ds-card ds-tap flex flex-col justify-between p-4">
+        <NuxtLink to="/riwayat" class="ds-card ds-tap flex flex-col justify-between p-3.5">
           <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <PieChart :size="18" :stroke-width="1.8" class="shrink-0 text-ink" aria-hidden="true" />
+            <div class="flex items-center gap-2 min-w-0">
+              <PieChart :size="16" :stroke-width="1.8" class="shrink-0 text-ink" aria-hidden="true" />
               <span class="text-caption font-medium leading-tight text-text-primary">Tingkat<br>Hadir</span>
             </div>
-            <ChevronRight :size="15" :stroke-width="2" class="mt-0.5 shrink-0 text-text-muted" aria-hidden="true" />
+            <ChevronRight :size="14" :stroke-width="2" class="mt-0.5 shrink-0 text-text-muted" aria-hidden="true" />
           </div>
 
-          <div class="mt-4 flex items-end justify-between gap-2">
+          <div class="mt-3 flex items-end justify-between gap-2">
             <p class="ds-figure">
-              <span class="ds-value text-[26px] leading-none">{{ fmtPoints(recap.attendancePercent) }}</span>
+              <span class="ds-value text-[22px] leading-none">{{ fmtPoints(recap.attendancePercent) }}</span>
               <span class="ds-unit-tight">%</span>
             </p>
-            <svg width="46" height="22" viewBox="0 0 46 22" fill="none" class="shrink-0" aria-hidden="true">
+            <svg width="42" height="20" viewBox="0 0 46 22" fill="none" class="shrink-0" aria-hidden="true">
               <path d="M2 18C9 18 11 7 18 7C25 7 26 16 32 16C38 16 39 4 44 4" stroke="#94A3B8" stroke-width="1.6" stroke-linecap="round" />
               <circle cx="18" cy="7" r="2.2" fill="#18181B" />
               <circle cx="44" cy="4" r="2.5" fill="#047857" />
@@ -259,18 +259,18 @@ function onVisible() {
         </NuxtLink>
 
         <!-- 3. Kuota Izin + 8-Slot Indikator -->
-        <NuxtLink to="/izin" class="ds-card ds-tap flex flex-col justify-between p-4">
+        <NuxtLink to="/izin" class="ds-card ds-tap flex flex-col justify-between p-3.5">
           <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <FileText :size="18" :stroke-width="1.8" class="shrink-0 text-ink" aria-hidden="true" />
+            <div class="flex items-center gap-2 min-w-0">
+              <FileText :size="16" :stroke-width="1.8" class="shrink-0 text-ink" aria-hidden="true" />
               <span class="text-caption font-medium leading-tight text-text-primary">Kuota<br>Izin</span>
             </div>
-            <ChevronRight :size="15" :stroke-width="2" class="mt-0.5 shrink-0 text-text-muted" aria-hidden="true" />
+            <ChevronRight :size="14" :stroke-width="2" class="mt-0.5 shrink-0 text-text-muted" aria-hidden="true" />
           </div>
 
-          <div class="mt-4 flex items-end justify-between gap-2">
+          <div class="mt-3 flex items-end justify-between gap-2">
             <p class="ds-figure">
-              <span class="ds-value text-[26px] leading-none">{{ recap.leaveUsed }}</span>
+              <span class="ds-value text-[22px] leading-none">{{ recap.leaveUsed }}</span>
               <span class="ds-unit">/{{ recap.leaveQuota }}</span>
             </p>
             <div class="grid grid-cols-4 gap-1 pb-0.5" aria-hidden="true">
@@ -285,11 +285,11 @@ function onVisible() {
         </NuxtLink>
 
         <!-- 4. Catatan Alfa + 3-Step Radar SP Dots -->
-        <NuxtLink to="/riwayat?status=ALFA" class="ds-card ds-tap flex flex-col justify-between p-4">
+        <NuxtLink to="/riwayat?status=ALFA" class="ds-card ds-tap flex flex-col justify-between p-3.5">
           <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
+            <div class="flex items-center gap-2 min-w-0">
               <ShieldAlert
-                :size="18"
+                :size="16"
                 :stroke-width="1.8"
                 class="shrink-0"
                 :class="recap.spLevel > 0 ? 'text-coral-ink' : 'text-ink'"
@@ -297,19 +297,19 @@ function onVisible() {
               />
               <span class="text-caption font-medium leading-tight text-text-primary">Catatan<br>Alfa</span>
             </div>
-            <ChevronRight :size="15" :stroke-width="2" class="mt-0.5 shrink-0 text-text-muted" aria-hidden="true" />
+            <ChevronRight :size="14" :stroke-width="2" class="mt-0.5 shrink-0 text-text-muted" aria-hidden="true" />
           </div>
 
-          <div class="mt-4 flex items-end justify-between gap-2">
+          <div class="mt-3 flex items-end justify-between gap-2">
             <p class="ds-figure">
-              <span class="ds-value text-[26px] leading-none">{{ recap.alfa }}</span>
+              <span class="ds-value text-[22px] leading-none">{{ recap.alfa }}</span>
               <span class="ds-unit">{{ spSub }}</span>
             </p>
-            <div class="flex items-center gap-1 pb-1" aria-hidden="true">
+            <div class="flex items-center gap-1 pb-0.5" aria-hidden="true">
               <span
                 v-for="step in 3"
                 :key="step"
-                class="h-2 w-2 rounded-full"
+                class="h-1.5 w-1.5 rounded-full"
                 :class="step <= (recap.alfa % 3 || (recap.alfa > 0 ? 3 : 0)) ? 'bg-coral-ink' : 'bg-[#CBD5E1]'"
               />
             </div>
@@ -317,13 +317,13 @@ function onVisible() {
         </NuxtLink>
       </section>
 
-      <!-- Kartu Baris Bawah Penuh (ikon bersih tanpa kotak abu-abu di dalam kartu) -->
+      <!-- Kartu Baris Bawah Penuh -->
       <NuxtLink
         :to="isBph ? '/bph' : '/riwayat'"
-        class="ds-card ds-tap mb-4 flex items-center gap-3.5 px-4 py-3.5"
+        class="ds-card ds-tap mb-3 flex items-center gap-3 px-3.5 py-3"
       >
-        <LayoutDashboard v-if="isBph" :size="20" :stroke-width="1.8" class="shrink-0 text-ink" aria-hidden="true" />
-        <CheckCircle2 v-else :size="20" :stroke-width="1.8" class="shrink-0 text-emerald-deep" aria-hidden="true" />
+        <LayoutDashboard v-if="isBph" :size="18" :stroke-width="1.8" class="shrink-0 text-ink" aria-hidden="true" />
+        <CheckCircle2 v-else :size="18" :stroke-width="1.8" class="shrink-0 text-emerald-deep" aria-hidden="true" />
 
         <div class="min-w-0 flex-1">
           <p class="text-body font-semibold text-text-primary truncate">
@@ -334,8 +334,8 @@ function onVisible() {
           </p>
         </div>
 
-        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-white" aria-hidden="true">
-          <ArrowUpRight :size="17" :stroke-width="2.2" />
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-white" aria-hidden="true">
+          <ArrowUpRight :size="16" :stroke-width="2.2" />
         </span>
       </NuxtLink>
 
