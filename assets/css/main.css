@@ -1,0 +1,389 @@
+@import "tailwindcss";
+
+/* =========================================================================
+   DESIGN SYSTEM — PWA PSKSE UNSRAT
+   Mobile-first, pure native-app experience (anti-web layout).
+   Token dasar dari "Design System & Mobile UI Blueprint"; komposisi dan
+   hierarki angka mengikuti referensi visual Ref2.
+
+   Pemisahan permukaan TANPA garis tepi. Kanvas dibuat cukup dalam (#EAF0EC)
+   sehingga permukaan putih berdiri sendiri lewat kontras, bukan lewat outline
+   1px yang kalau dipasang di semua bentuk membuat antarmuka terlihat generik.
+   Bayangan hanya untuk lapisan yang benar-benar melayang di atas konten.
+
+   Catatan aksesibilitas: #10B981 hanya 2,54:1 terhadap putih, sehingga tidak
+   pernah dipakai untuk teks atau sebagai alas teks putih. Ia tetap menjadi
+   warna merek pada bidang non-teks (batang grafik, progres, indikator tab).
+   Teks dan tombol utama memakai #047857 dari keluarga hijau yang sama.
+   Teks redup #5B6472 dipilih agar tetap >= 4,5:1 di atas kanvas yang lebih dalam.
+   ========================================================================= */
+
+@theme {
+  /* --- Permukaan --- */
+  --color-canvas: #EAF0EC;
+  --color-surface: #FFFFFF;
+  --color-hairline: #DDE5E0;  /* hanya untuk pembatas DI DALAM kartu, bukan outline */
+
+  /* --- Hijau merek --- */
+  --color-emerald: #10B981;       /* bidang non-teks: batang, progres, indikator */
+  --color-emerald-deep: #047857;  /* teks, ikon, dan isi tombol utama */
+  --color-tint: #D1FAE5;
+  --color-tint-soft: #ECFDF5;
+
+  /* --- Kontras tinggi --- */
+  --color-ink: #18181B;
+
+  /* --- Warna semantik laporan Yayasan --- */
+  --color-amber: #F59E0B;
+  --color-amber-ink: #B45309;
+  --color-amber-tint: #FEF3C7;
+  --color-coral: #F97316;
+  --color-coral-ink: #C2410C;
+  --color-coral-tint: #FFEDD5;
+
+  /* --- Teks --- */
+  --color-text-primary: #111827;
+  --color-text-muted: #5B6472;
+
+  /* --- Tipografi --- */
+  --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+
+  --text-hero: 28px;
+  --text-hero--line-height: 34px;
+  --text-h1: 20px;
+  --text-h1--line-height: 26px;
+  --text-h2: 16px;
+  --text-h2--line-height: 22px;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+
+  /* --- Geometri --- */
+  --radius-tile: 20px;
+  --radius-card: 24px;
+  --radius-hero: 28px;
+  --radius-feed: 18px;
+}
+
+/* Elevasi: hanya untuk elemen yang benar-benar melayang di atas konten
+   (bilah navigasi bawah, bottom sheet, gelembung grafik). Offset + blur,
+   bukan halo tanpa arah. */
+:root {
+  --shadow-float: 0 8px 24px -8px rgb(17 24 39 / 0.14), 0 2px 6px -2px rgb(17 24 39 / 0.08);
+  --shadow-bubble: 0 4px 14px -4px rgb(17 24 39 / 0.18);
+  --focus-ring: 0 0 0 3px #FFFFFF, 0 0 0 5px var(--color-emerald-deep);
+}
+
+/* --- Kanvas aplikasi --- */
+html,
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+body {
+  /* Kanvas netral di belakang bingkai ponsel saat dibuka lewat desktop */
+  background-image: radial-gradient(circle at 50% 0%, #DCEBE3 0%, #E4EBE7 55%, #DFE6E2 100%);
+  background-attachment: fixed;
+  min-height: 100dvh;
+}
+
+/* --- Permukaan browser yang ikut membawa desain --- */
+::selection {
+  background-color: var(--color-tint);
+  color: var(--color-emerald-deep);
+}
+
+input,
+textarea,
+select {
+  caret-color: var(--color-emerald-deep);
+}
+
+/* Cincin fokus satu bahasa untuk seluruh kontrol, menggantikan bawaan browser */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: 12px;
+}
+
+/* R-39: affordance kursor seragam pada seluruh kontrol interaktif */
+:where(a[href], button:not(:disabled), summary, select:not(:disabled), label[for], input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled)) {
+  cursor: pointer;
+}
+:where(button:disabled, select:disabled, input:disabled, textarea:disabled) {
+  cursor: not-allowed;
+}
+
+/* Saat bottom sheet terbuka, area konten di belakangnya berhenti menggulir */
+html.ds-scroll-locked [data-app-scroll] {
+  overflow: hidden;
+}
+
+/* Scrollbar disembunyikan supaya terasa seperti aplikasi native */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Safe area inset iOS (poni / Dynamic Island & Home Indicator) */
+@utility pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+@utility pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+/* =========================================================================
+   PUSTAKA KOMPONEN
+   ========================================================================= */
+
+@layer components {
+  /* Kartu putih standar: dipisahkan lewat kontras permukaan + hairline,
+     tanpa drop-shadow gelap berlapis. */
+  /* Dipisahkan dari kanvas oleh kontras permukaan saja. Tidak ada outline,
+     dan tidak ada bayangan: kartu yang diam tidak sedang melayang. */
+  .ds-card {
+    background-color: var(--color-surface);
+    border-radius: var(--radius-tile);
+  }
+
+  /* Umpan balik sentuhan ala iOS/Android */
+  .ds-tap {
+    transition-property: transform, background-color, border-color, color;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0.2, 1);
+  }
+  .ds-tap:active { transform: scale(0.98); }
+
+  /* Elemen yang benar-benar melayang di atas konten */
+  .ds-float { box-shadow: var(--shadow-float); }
+
+  /* --- Tombol --------------------------------------------------------- */
+
+  .ds-btn-primary,
+  .ds-btn-dark,
+  .ds-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 9999px;
+    font-size: var(--text-body);
+    font-weight: 600;
+    min-height: 48px;
+    padding: 14px 22px;
+    cursor: pointer;
+    border: none;
+  }
+
+  .ds-btn-primary {
+    background-color: var(--color-emerald-deep);
+    color: #fff;
+  }
+  .ds-btn-primary:hover { background-color: #03654a; }
+
+  .ds-btn-dark {
+    background-color: var(--color-ink);
+    color: #fff;
+  }
+  .ds-btn-dark:hover { background-color: #2b2b31; }
+
+  /* Tombol netral: diisi, bukan digaris. Di atas kanvas ia putih; di dalam
+     permukaan putih ia berganti ke warna kanvas agar tetap terbaca. */
+  .ds-btn-ghost {
+    background-color: var(--color-surface);
+    color: var(--color-text-primary);
+    min-height: 44px;
+    padding: 12px 20px;
+  }
+  .ds-btn-ghost:hover { background-color: #E1E9E4; }
+  .ds-card .ds-btn-ghost,
+  .ds-sheet .ds-btn-ghost { background-color: var(--color-canvas); }
+  .ds-card .ds-btn-ghost:hover,
+  .ds-sheet .ds-btn-ghost:hover { background-color: #E1E9E4; }
+
+  .ds-btn-primary:disabled,
+  .ds-btn-dark:disabled,
+  .ds-btn-ghost:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Tombol khusus ikon: tetap 44px agar nyaman disentuh,
+     lingkaran warnanya 40px seperti ikonografi design system. */
+  .ds-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+    cursor: pointer;
+    border: none;
+    background: none;
+  }
+
+  /* Wadah ikon lingkaran pastel 40x40 (bukan kontrol) */
+  .ds-icon-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+  }
+
+  /* --- Formulir ------------------------------------------------------- */
+
+  /* Medan isian ditandai dengan bidang warna, bukan outline. */
+  .ds-input {
+    width: 100%;
+    background-color: var(--color-surface);
+    border: none;
+    border-radius: 16px;
+    padding: 13px 16px;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    color: var(--color-text-primary);
+    outline: none;
+  }
+  .ds-input::placeholder { color: var(--color-text-muted); }
+  .ds-card .ds-input,
+  .ds-sheet .ds-input { background-color: var(--color-canvas); }
+  .ds-input:focus-visible {
+    box-shadow: var(--focus-ring);
+    border-radius: 16px;
+  }
+
+  /* --- Lencana -------------------------------------------------------- */
+
+  .ds-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border-radius: 9999px;
+    padding: 4px 10px;
+    font-size: var(--text-caption);
+    line-height: var(--text-caption--line-height);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  /* --- Angka besar dengan satuan kecil (pola hierarki Ref2) ----------- */
+
+  .ds-figure {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+  }
+  .ds-figure > .ds-value {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+    color: var(--color-text-primary);
+  }
+  .ds-figure > .ds-unit-tight {
+    margin-left: -3px;
+  }
+  .ds-figure > .ds-unit,
+  .ds-figure > .ds-unit-tight {
+    font-size: var(--text-caption);
+    line-height: var(--text-caption--line-height);
+    font-weight: 500;
+    color: var(--color-text-muted);
+  }
+
+  /* --- Sepasang statistik dengan pembatas tipis (pola Ref2) ----------- */
+
+  .ds-stat-pair {
+    display: grid;
+    grid-template-columns: 1fr 1px 1fr;
+    align-items: center;
+    background-color: var(--color-surface);
+    border-radius: var(--radius-tile);
+  }
+  .ds-stat-pair > .ds-divider {
+    align-self: stretch;
+    margin: 14px 0;
+    background-color: var(--color-hairline);
+  }
+}
+
+/* =========================================================================
+   PERPINDAHAN ANTAR LAYAR
+   Konten bergeser mendatar mengikuti arah tab; bilah navigasi tetap diam
+   karena ia hidup di layout, bukan di dalam halaman.
+
+   Layar yang ditinggalkan dilepas dari aliran (position: absolute) supaya
+   keduanya saling menumpuk, lalu dibekukan pada posisi gulirnya lewat
+   --tab-leave-y agar tidak melompat ke atas saat layar baru mulai dari atas.
+   ========================================================================= */
+
+.tab-left-enter-active,
+.tab-right-enter-active,
+.tab-left-leave-active,
+.tab-right-leave-active {
+  transition:
+    transform 320ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform, opacity;
+}
+
+.tab-left-leave-active,
+.tab-right-leave-active,
+.tab-fade-leave-active {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  transform: translateY(var(--tab-leave-y, 0px));
+}
+
+/* Maju: layar baru masuk dari kanan, yang lama mundur ke kiri */
+.tab-left-enter-from { transform: translateX(100%); }
+.tab-left-leave-to {
+  transform: translateY(var(--tab-leave-y, 0px)) translateX(-26%);
+  opacity: 0;
+}
+
+/* Mundur: kebalikannya */
+.tab-right-enter-from { transform: translateX(-100%); }
+.tab-right-leave-to {
+  transform: translateY(var(--tab-leave-y, 0px)) translateX(26%);
+  opacity: 0;
+}
+
+/* Perpindahan tanpa arah (mis. masuk atau keluar akun) */
+.tab-fade-enter-active,
+.tab-fade-leave-active { transition: opacity 200ms ease; }
+.tab-fade-enter-from,
+.tab-fade-leave-to { opacity: 0; }
+
+/* --- Animasi masuk halus --- */
+@keyframes ds-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.ds-rise { animation: ds-rise 320ms cubic-bezier(0.2, 0, 0.2, 1) both; }
+
+@keyframes ds-sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.ds-sheet-up { animation: ds-sheet-up 280ms cubic-bezier(0.2, 0, 0.2, 1) both; }
+
+@keyframes ds-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.ds-fade { animation: ds-fade 200ms ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
