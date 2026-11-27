@@ -35,19 +35,19 @@ const reason = computed(() =>
 </script>
 
 <template>
-  <div class="ds-card flex flex-col items-center gap-2 px-6 py-8 text-center">
+  <div class="ds-card flex flex-col items-center gap-1.5 px-5 py-6 text-center">
     <img
       src="/illustrations/error-offline.webp"
       alt=""
       aria-hidden="true"
       decoding="async"
-      class="h-24 w-24 object-contain pointer-events-none select-none"
+      class="h-20 w-20 object-contain pointer-events-none select-none"
     >
 
-    <h3 class="mt-1 text-h2 font-semibold text-text-primary">Gagal memuat data</h3>
-    <p class="text-body text-text-muted max-w-[34ch]">{{ reason }}</p>
+    <h3 class="mt-0.5 text-body font-semibold text-text-primary">Gagal memuat data</h3>
+    <p class="text-caption text-text-muted max-w-[34ch]">{{ reason }}</p>
 
-    <button type="button" class="ds-btn-ghost ds-tap mt-3" :disabled="retrying" @click="emit('retry')">
+    <button type="button" class="ds-btn-ghost ds-tap mt-2" :disabled="retrying" @click="emit('retry')">
       <RotateCcw :size="16" :stroke-width="2.2" />
       {{ retrying ? 'Memuat ulang…' : 'Muat ulang' }}
     </button>
