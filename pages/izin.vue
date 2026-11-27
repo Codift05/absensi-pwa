@@ -30,9 +30,9 @@ watch(() => form.eventId, () => {
 })
 
 const STATUS_UI = {
-  PENDING: { bg: '#FEF3C7', fg: '#B45309', label: 'Menunggu Verifikasi', icon: Hourglass },
-  APPROVED: { bg: '#D1FAE5', fg: '#047857', label: 'Disetujui', icon: CheckCircle2 },
-  REJECTED: { bg: '#FFEDD5', fg: '#C2410C', label: 'Ditolak', icon: XCircle },
+  PENDING: { fg: '#B45309', label: 'Menunggu Verifikasi' },
+  APPROVED: { fg: '#047857', label: 'Disetujui' },
+  REJECTED: { fg: '#C2410C', label: 'Ditolak' },
 } as const
 
 const TYPE_LABEL = {
@@ -80,96 +80,89 @@ async function submit() {
       @retry="refresh()"
     />
 
-    <!-- Kartu kuota -->
-    <section v-if="quota" class="ds-rise mb-4 overflow-hidden bg-tint p-5" style="border-radius:28px">
-      <div class="flex items-end justify-between gap-3">
+    <!-- Kartu Kuota Mesh Gradient (skala kompak mobile) -->
+    <section
+      v-if="quota"
+      class="ds-rise mb-3.5 overflow-hidden p-4 text-white"
+      style="border-radius: 24px; background: radial-gradient(circle at 12% 90%, #D97706 0%, transparent 48%), radial-gradient(circle at 88% 12%, #0EA5A4 0%, transparent 55%), linear-gradient(135deg, #065F46 0%, #047857 52%, #0F766E 100%)"
+    >
+      <div class="flex items-start justify-between gap-3">
         <div>
-          <p class="text-caption font-semibold text-emerald-deep">Kuota Izin Terpakai</p>
-          <p class="mt-0.5 text-hero font-extrabold text-text-primary tabular-nums">
-            {{ quota.used }} <span class="text-h1 font-bold text-emerald-deep">/ {{ quota.max }}</span>
+          <p class="text-caption font-medium text-white/80">Kuota Izin Terpakai</p>
+          <p class="mt-1 flex items-baseline gap-1.5 tabular-nums">
+            <span class="text-[26px] font-extrabold leading-none text-white">{{ quota.used }}</span>
+            <span class="text-body font-semibold text-white/75">/ {{ quota.max }} kali</span>
           </p>
-          <p class="mt-0.5 text-caption text-emerald-deep">
+          <p class="mt-1 text-caption text-white/80">
             Sisa {{ quota.remaining }} kali izin pada periode ini
           </p>
         </div>
-        <span class="ds-icon-pill bg-surface text-emerald-deep" style="width:48px;height:48px" aria-hidden="true">
-          <FileText :size="22" :stroke-width="2" />
-        </span>
+
+        <button
+          type="button"
+          class="ds-tap flex h-10 shrink-0 items-center gap-1 rounded-full bg-white px-3.5 text-caption font-semibold text-ink shadow-sm disabled:opacity-50"
+          :disabled="quotaFull"
+          @click="openSheet"
+        >
+          <Plus :size="15" :stroke-width="2.4" aria-hidden="true" /> Ajukan
+        </button>
       </div>
 
-      <!-- Progres kapsul -->
-      <div class="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-white/70">
-        <div
-          class="h-full rounded-full bg-emerald transition-all duration-500"
-          :style="{ width: `${Math.min(100, (quota.used / quota.max) * 100)}%` }"
+      <!-- 8-slot indikator kuota -->
+      <div class="mt-4 grid grid-cols-8 gap-1.5" aria-hidden="true">
+        <span
+          v-for="i in quota.max"
+          :key="i"
+          class="h-1.5 rounded-full transition-colors duration-200"
+          :class="i <= quota.used ? 'bg-white' : 'bg-white/25'"
         />
       </div>
     </section>
-
-    <button type="button" class="ds-btn-primary ds-tap mb-5 w-full" :disabled="quotaFull" @click="openSheet">
-      <Plus :size="18" :stroke-width="2.4" /> Ajukan Izin Baru
-    </button>
 
     <p v-if="quotaFull" class="mb-4 flex items-start gap-2 rounded-[18px] bg-[#FFEDD5] px-4 py-3 text-caption text-[#C2410C]">
       <AlertTriangle :size="15" :stroke-width="2.2" class="mt-0.5 shrink-0" />
       Kuota izin maksimal 8 kali sudah terpakai seluruhnya. Ketidakhadiran berikutnya tercatat sebagai Alfa.
     </p>
 
-    <!-- Daftar pengajuan -->
-    <h2 class="mb-2.5 text-h2 font-semibold text-text-primary">Riwayat Pengajuan</h2>
+    <!-- Daftar pengajuan (dikelompokkan dalam satu permukaan putih bersih) -->
+    <h2 class="mb-2 text-body font-semibold text-text-primary">Riwayat Pengajuan</h2>
 
-    <div v-if="data?.items?.length" class="space-y-2.5">
-      <article
-        v-for="it in data.items"
-        :key="it.id"
-        class="ds-card p-4"
-        style="border-radius:18px"
-      >
-        <div class="flex items-start gap-3">
-          <span
-            class="ds-icon-pill"
-            :style="{ backgroundColor: STATUS_UI[it.approvalStatus].bg, color: STATUS_UI[it.approvalStatus].fg }"
-          >
-            <component :is="STATUS_UI[it.approvalStatus].icon" :size="18" :stroke-width="2.2" />
-          </span>
-
+    <div v-if="data?.items?.length" class="ds-card divide-y divide-hairline overflow-hidden" style="border-radius:22px">
+      <article v-for="it in data.items" :key="it.id" class="px-4 py-3.5">
+        <div class="flex items-start justify-between gap-3">
           <div class="min-w-0 flex-1">
-            <h3 class="text-h2 font-semibold text-text-primary truncate">{{ it.title }}</h3>
-            <p class="text-caption text-text-muted">
+            <h3 class="text-body font-semibold text-text-primary leading-snug">{{ it.title }}</h3>
+            <p class="mt-0.5 text-caption text-text-muted">
               {{ it.categoryLabel }} · {{ it.dateLabel }} · {{ it.startTime }} WITA
             </p>
-
-            <div class="mt-2 flex flex-wrap gap-1.5">
-              <span
-                class="ds-badge"
-                :style="{ backgroundColor: STATUS_UI[it.approvalStatus].bg, color: STATUS_UI[it.approvalStatus].fg }"
-              >{{ STATUS_UI[it.approvalStatus].label }}</span>
-              <span class="ds-badge bg-canvas text-text-muted">{{ TYPE_LABEL[it.leaveType] }}</span>
-            </div>
-
-            <p class="mt-2 text-body text-text-muted">{{ it.reason }}</p>
-
-            <a
-              v-if="it.letterUrl"
-              :href="it.letterUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="mt-1 inline-flex min-h-[44px] items-center gap-1 text-caption font-semibold text-emerald-deep"
-            >
-              <Link2 :size="13" :stroke-width="2.2" /> Lihat surat izin
-            </a>
-
-            <p v-if="it.reviewNote" class="mt-2 rounded-xl bg-canvas px-3 py-2 text-caption text-text-muted">
-              Catatan BPH: {{ it.reviewNote }}
-            </p>
           </div>
+          <span
+            class="shrink-0 pt-0.5 text-caption font-semibold"
+            :style="{ color: STATUS_UI[it.approvalStatus].fg }"
+          >{{ STATUS_UI[it.approvalStatus].label }}</span>
         </div>
+
+        <p class="mt-1.5 text-caption font-medium text-text-muted">{{ TYPE_LABEL[it.leaveType] }}</p>
+        <p class="mt-1 text-body text-text-primary">{{ it.reason }}</p>
+
+        <a
+          v-if="it.letterUrl"
+          :href="it.letterUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="mt-1.5 inline-flex min-h-[36px] items-center gap-1 text-caption font-semibold text-emerald-deep"
+        >
+          <Link2 :size="13" :stroke-width="2.2" /> Lihat surat izin <ArrowUpRight :size="12" :stroke-width="2.2" />
+        </a>
+
+        <p v-if="it.reviewNote" class="mt-1.5 border-l-2 border-hairline pl-3 text-caption text-text-muted">
+          Catatan BPH: {{ it.reviewNote }}
+        </p>
       </article>
     </div>
 
     <UiEmptyState
       v-else-if="!pending && !error"
-      :icon="FileText"
       title="Belum ada pengajuan izin"
       description="Ajukan izin maksimal H-1 sebelum kegiatan dengan melampirkan surat pengurus inti."
     />
