@@ -3,13 +3,19 @@ import {
   IdCard, GraduationCap, Phone, ShieldCheck, LogOut, Download, Share2,
   Trophy, PieChart, FileText, ShieldAlert, Info,
 } from 'lucide-vue-next'
-import { fmtPoints, type ActivityStatus } from '~/utils/format'
+import { fmtPoints, STATUS_STYLE, type ActivityStatus } from '~/utils/format'
 
 useHead({ title: 'Profil · Portal Presensi PSKSE UNSRAT' })
 
 const { user, logout } = useAuth()
 const { data } = await useFetch('/api/beswan/summary', { lazy: true })
 const recap = computed(() => data.value?.recap)
+const statusText = computed(() => {
+  if (!recap.value) return ''
+  const st = recap.value.status as ActivityStatus
+  const raw = STATUS_STYLE[st].label.toLowerCase()
+  return `${raw.charAt(0).toUpperCase() + raw.slice(1)} · ${fmtPoints(recap.value.attendancePercent)}%`
+})
 
 /* Petunjuk pemasangan PWA (Add to Home Screen) */
 const installPrompt = ref<{ prompt: () => Promise<void> } | null>(null)
@@ -36,64 +42,61 @@ const MEMBER = { PENGURUS: 'Pengurus', MAGANG: 'Magang' }
   <UiScreen>
     <UiScreenHeader title="Profil Beswan" subtitle="Identitas & rekap keaktifan pribadi" back="/" />
 
-    <!-- Kartu identitas -->
-    <section class="ds-rise overflow-hidden bg-tint p-5" style="border-radius:28px">
-      <div class="flex items-center gap-4">
+    <!-- Kartu identitas gelap matte (skala kompak mobile) -->
+    <section class="ds-rise overflow-hidden bg-ink p-4 text-white" style="border-radius:24px">
+      <div class="flex items-center gap-3.5">
         <img
           src="/illustrations/avatar-default.webp"
           alt="Avatar profil"
-          width="60"
-          height="60"
+          width="52"
+          height="52"
           decoding="async"
-          class="h-[60px] w-[60px] shrink-0 rounded-full object-cover"
+          class="h-[52px] w-[52px] shrink-0 rounded-full object-cover"
         >
 
         <div class="min-w-0 flex-1">
-          <h2 class="text-h1 font-bold text-text-primary truncate">{{ user?.fullName }}</h2>
-          <p class="text-caption text-emerald-deep truncate">
+          <h2 class="text-[18px] font-bold leading-snug text-white truncate">{{ user?.fullName }}</h2>
+          <p class="mt-0.5 text-caption text-white/70 truncate">
             {{ GROUP[user?.studyGroup ?? 'REGULER'] }} · {{ MEMBER[user?.memberStatus ?? 'PENGURUS'] }}
           </p>
-          <UiStatusBadge
-            v-if="recap"
-            class="mt-2"
-            :status="recap.status as ActivityStatus"
-            :percent="recap.attendancePercent"
-          />
+          <p v-if="recap" class="mt-1 text-caption font-semibold text-[#34D399]">
+            Status Keaktifan: {{ statusText }}
+          </p>
         </div>
       </div>
     </section>
 
-    <!-- Detail -->
+    <!-- Detail (ikon langsung tanpa lingkaran abu-abu di dalam kartu) -->
     <section class="ds-card mt-4 divide-y divide-hairline">
-      <div class="flex items-center gap-3 p-4">
-        <span class="ds-icon-pill bg-canvas text-text-muted" aria-hidden="true"><IdCard :size="18" :stroke-width="2" /></span>
+      <div class="flex items-center gap-3.5 px-4 py-3.5">
+        <IdCard :size="18" :stroke-width="1.8" class="shrink-0 text-text-muted" aria-hidden="true" />
         <div class="min-w-0 flex-1">
           <p class="text-caption text-text-muted">Nomor Registrasi KSE</p>
-          <p class="text-h2 font-semibold text-text-primary truncate">{{ user?.noReg }}</p>
+          <p class="text-body font-semibold text-text-primary truncate">{{ user?.noReg }}</p>
         </div>
       </div>
 
-      <div v-if="user?.faculty" class="flex items-center gap-3 p-4">
-        <span class="ds-icon-pill bg-canvas text-text-muted" aria-hidden="true"><GraduationCap :size="18" :stroke-width="2" /></span>
+      <div v-if="user?.faculty" class="flex items-center gap-3.5 px-4 py-3.5">
+        <GraduationCap :size="18" :stroke-width="1.8" class="shrink-0 text-text-muted" aria-hidden="true" />
         <div class="min-w-0 flex-1">
           <p class="text-caption text-text-muted">Fakultas / Program Studi</p>
-          <p class="text-h2 font-semibold text-text-primary truncate">{{ user.faculty }}</p>
+          <p class="text-body font-semibold text-text-primary truncate">{{ user.faculty }}</p>
         </div>
       </div>
 
-      <div v-if="user?.phone" class="flex items-center gap-3 p-4">
-        <span class="ds-icon-pill bg-canvas text-text-muted" aria-hidden="true"><Phone :size="18" :stroke-width="2" /></span>
+      <div v-if="user?.phone" class="flex items-center gap-3.5 px-4 py-3.5">
+        <Phone :size="18" :stroke-width="1.8" class="shrink-0 text-text-muted" aria-hidden="true" />
         <div class="min-w-0 flex-1">
           <p class="text-caption text-text-muted">Kontak</p>
-          <p class="text-h2 font-semibold text-text-primary truncate">{{ user.phone }}</p>
+          <p class="text-body font-semibold text-text-primary truncate">{{ user.phone }}</p>
         </div>
       </div>
 
-      <div v-if="user?.role === 'BPH'" class="flex items-center gap-3 p-4">
-        <span class="ds-icon-pill bg-tint text-emerald-deep" aria-hidden="true"><ShieldCheck :size="18" :stroke-width="2" /></span>
+      <div v-if="user?.role === 'BPH'" class="flex items-center gap-3.5 px-4 py-3.5">
+        <ShieldCheck :size="18" :stroke-width="1.8" class="shrink-0 text-emerald-deep" aria-hidden="true" />
         <div class="min-w-0 flex-1">
           <p class="text-caption text-text-muted">Jabatan Kepengurusan</p>
-          <p class="text-h2 font-semibold text-text-primary truncate">
+          <p class="text-body font-semibold text-text-primary truncate">
             {{ user.position ?? 'Badan Pengurus Harian' }}
           </p>
         </div>
@@ -159,10 +162,10 @@ const MEMBER = { PENGURUS: 'Pengurus', MAGANG: 'Magang' }
     <!-- Pasang ke layar utama -->
     <section v-if="!installed" class="ds-card mt-4 p-4">
       <div class="flex items-start gap-3">
-        <span class="ds-icon-pill bg-tint text-emerald-deep" aria-hidden="true"><Download :size="18" :stroke-width="2" /></span>
+        <Download :size="18" :stroke-width="1.8" class="mt-0.5 shrink-0 text-emerald-deep" aria-hidden="true" />
         <div class="min-w-0 flex-1">
-          <h3 class="text-h2 font-semibold text-text-primary">Pasang ke Layar Utama</h3>
-          <p class="mt-0.5 text-body text-text-muted">
+          <h3 class="text-body font-semibold text-text-primary">Pasang ke Layar Utama</h3>
+          <p class="mt-0.5 text-caption text-text-muted">
             <template v-if="isIos">
               Buka menu <Share2 :size="13" class="inline" :stroke-width="2.2" /> Bagikan di Safari,
               lalu pilih <strong>Tambahkan ke Layar Utama</strong>.
@@ -186,9 +189,9 @@ const MEMBER = { PENGURUS: 'Pengurus', MAGANG: 'Magang' }
     <!-- Info aturan -->
     <section class="ds-card mt-4 p-4">
       <div class="flex items-start gap-3">
-        <span class="ds-icon-pill bg-canvas text-text-muted" aria-hidden="true"><Info :size="18" :stroke-width="2" /></span>
-        <div class="text-body text-text-muted">
-          <h3 class="text-h2 font-semibold text-text-primary">Ketentuan Poin Singkat</h3>
+        <Info :size="18" :stroke-width="1.8" class="mt-0.5 shrink-0 text-text-muted" aria-hidden="true" />
+        <div class="text-caption text-text-muted">
+          <h3 class="text-body font-semibold text-text-primary">Ketentuan Poin Singkat</h3>
           <ul class="mt-1.5 space-y-1">
             <li>Hadir ≤ 30 menit setelah mulai: poin penuh.</li>
             <li>Menit ke-31 s.d. 60: 50% poin.</li>
