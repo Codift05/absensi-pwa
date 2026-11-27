@@ -52,26 +52,26 @@ function onVisible() {
 <template>
   <UiScreen>
     <!-- Header ringkas dengan aura gradien lembut di bagian atas -->
-    <header class="relative -mx-5 px-5 pt-5 pb-4" style="background: radial-gradient(ellipse 90% 80% at 85% 0%, rgba(245, 158, 11, 0.16), transparent 65%), radial-gradient(ellipse 80% 90% at 15% 0%, rgba(16, 185, 129, 0.14), transparent 70%)">
+    <header class="relative -mx-4 px-4 pt-4 pb-3" style="background: radial-gradient(ellipse 90% 80% at 85% 0%, rgba(245, 158, 11, 0.14), transparent 65%), radial-gradient(ellipse 80% 90% at 15% 0%, rgba(16, 185, 129, 0.12), transparent 70%)">
       <div class="flex items-center gap-3">
         <NuxtLink
           to="/profil"
-          class="ds-tap block h-[42px] w-[42px] shrink-0 overflow-hidden rounded-full"
+          class="ds-tap block h-[38px] w-[38px] shrink-0 overflow-hidden rounded-full"
           aria-label="Profil Beswan"
         >
           <img
             src="/illustrations/avatar-default.webp"
             alt="Avatar profil"
-            width="42"
-            height="42"
+            width="38"
+            height="38"
             decoding="async"
             class="h-full w-full object-cover"
           >
         </NuxtLink>
 
         <div class="min-w-0 flex-1">
-          <p class="text-caption text-text-muted">{{ greeting() }},</p>
-          <h1 class="text-h1 font-bold text-text-primary truncate">
+          <p class="text-[11px] text-text-muted leading-tight">{{ greeting() }},</p>
+          <h1 class="text-[18px] font-bold leading-snug text-text-primary truncate">
             {{ (user?.fullName ?? '').split(' ')[0] }}
           </h1>
         </div>
