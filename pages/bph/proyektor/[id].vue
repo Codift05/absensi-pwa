@@ -189,31 +189,31 @@ function onFs() { isFullscreen.value = !!document.fullscreenElement }
             </div>
           </div>
 
-          <!-- PIN Sesi -->
-          <div class="mt-6 w-full max-w-[min(58vh,460px)] rounded-[24px] bg-tint px-5 py-4 text-center">
-            <p class="text-caption font-semibold text-emerald-deep">
+          <!-- PIN Sesi (dipisah garis tipis, tanpa kotak mint di dalam kartu putih) -->
+          <div class="mt-5 w-full max-w-[min(48vh,420px)] border-t border-hairline pt-4 text-center">
+            <p class="text-caption font-medium text-text-muted">
               Tidak bisa memindai? Gunakan PIN Sesi
             </p>
-            <p class="mt-1 text-[clamp(30px,5vw,48px)] font-extrabold tracking-[0.18em] tabular-nums text-text-primary">
+            <p class="mt-1 text-[clamp(28px,4.5vw,44px)] font-extrabold tracking-[0.18em] tabular-nums text-ink">
               {{ data.sessionPin }}
             </p>
           </div>
         </section>
 
         <!-- Daftar kehadiran langsung -->
-        <aside class="flex flex-col gap-4">
-          <!-- Sepasang statistik berpembatas tipis, mengikuti Ref2 -->
+        <aside class="flex flex-col gap-3.5">
+          <!-- Sepasang statistik bersih tanpa lingkaran pastel -->
           <div class="ds-stat-pair">
             <div class="p-4">
-              <span class="ds-icon-pill mb-2 bg-tint text-emerald-deep" aria-hidden="true">
-                <Users :size="18" :stroke-width="2" />
-              </span>
-              <p class="text-caption text-text-muted">Sudah hadir</p>
-              <p class="ds-figure mt-0.5">
-                <span class="ds-value text-hero">{{ counts.hadir }}</span>
+              <p class="flex items-center gap-1.5 text-caption font-medium text-text-muted">
+                <Users :size="14" :stroke-width="2" class="text-emerald-deep" aria-hidden="true" />
+                Sudah hadir
+              </p>
+              <p class="ds-figure mt-1">
+                <span class="ds-value text-[24px] leading-none">{{ counts.hadir }}</span>
                 <span class="ds-unit">dari {{ counts.totalActive }}</span>
               </p>
-              <p class="mt-0.5 text-caption font-semibold text-emerald-deep">
+              <p class="mt-1 text-caption font-semibold text-emerald-deep">
                 {{ percent }}% kehadiran
               </p>
             </div>
@@ -221,22 +221,22 @@ function onFs() { isFullscreen.value = !!document.fullscreenElement }
             <span class="ds-divider" aria-hidden="true" />
 
             <div class="p-4">
-              <span class="ds-icon-pill mb-2" style="background:#FEF3C7;color:#B45309" aria-hidden="true">
-                <Clock :size="18" :stroke-width="2" />
-              </span>
-              <p class="text-caption text-text-muted">Tepat waktu</p>
-              <p class="ds-figure mt-0.5">
-                <span class="ds-value text-hero">{{ counts.tepat }}</span>
+              <p class="flex items-center gap-1.5 text-caption font-medium text-text-muted">
+                <Clock :size="14" :stroke-width="2" class="text-amber-ink" aria-hidden="true" />
+                Tepat waktu
+              </p>
+              <p class="ds-figure mt-1">
+                <span class="ds-value text-[24px] leading-none">{{ counts.tepat }}</span>
                 <span class="ds-unit">orang</span>
               </p>
-              <p class="mt-0.5 text-caption text-text-muted">{{ counts.telat }} terlambat</p>
+              <p class="mt-1 text-caption text-text-muted">{{ counts.telat }} terlambat</p>
             </div>
           </div>
 
-          <div class="ds-card flex min-h-0 flex-1 flex-col p-4" style="border-radius:24px">
-            <h2 class="mb-3 text-h2 font-semibold text-text-primary">Presensi Masuk</h2>
+          <div class="ds-card flex min-h-0 flex-1 flex-col p-4" style="border-radius:22px">
+            <h2 class="mb-2 text-body font-semibold text-text-primary">Presensi Masuk</h2>
 
-            <div class="min-h-0 flex-1 space-y-2 overflow-y-auto no-scrollbar">
+            <div class="min-h-0 flex-1 divide-y divide-hairline overflow-y-auto no-scrollbar">
               <TransitionGroup
                 enter-active-class="transition duration-300 ease-out"
                 enter-from-class="opacity-0 -translate-y-2"
@@ -244,21 +244,21 @@ function onFs() { isFullscreen.value = !!document.fullscreenElement }
                 <div
                   v-for="e in entries"
                   :key="e.id"
-                  class="flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors duration-700"
-                  :style="flashId === e.id ? 'background:#D1FAE5' : 'background:#F6F8F7'"
+                  class="flex items-center gap-3 py-2.5 transition-colors duration-700"
+                  :style="flashId === e.id ? 'background:#ECFDF5' : ''"
                 >
                   <CheckCircle2
-                    :size="18" :stroke-width="2.2"
+                    :size="17" :stroke-width="2"
                     :style="{ color: e.onTime ? '#047857' : '#B45309' }"
                     class="shrink-0"
                   />
                   <span class="min-w-0 flex-1">
                     <span class="block truncate text-caption font-semibold text-text-primary">{{ e.fullName }}</span>
-                    <span class="block text-caption text-text-muted">{{ e.noReg }} · {{ e.clock }} WITA</span>
+                    <span class="block text-[11px] text-text-muted">{{ e.noReg }} · {{ e.clock }} WITA</span>
                   </span>
                   <span
-                    class="ds-badge shrink-0"
-                    :style="e.onTime ? 'background:#D1FAE5;color:#047857' : 'background:#FEF3C7;color:#B45309'"
+                    class="shrink-0 text-[11px] font-semibold"
+                    :style="e.onTime ? 'color:#047857' : 'color:#B45309'"
                   >{{ e.onTime ? 'Tepat' : `+${e.lateMinutes}m` }}</span>
                 </div>
               </TransitionGroup>
