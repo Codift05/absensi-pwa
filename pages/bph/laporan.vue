@@ -138,50 +138,54 @@ const rankedAppendix = computed(() => {
     </section>
 
     <!-- Rekomendasi SP -->
-    <section v-if="report?.spRecommendations?.length" class="ds-card mb-4 p-4">
-      <h3 class="mb-3 text-h2 font-semibold text-text-primary">Rekomendasi Surat Peringatan</h3>
-      <div class="space-y-2">
+    <section v-if="report?.spRecommendations?.length" class="ds-card mb-3.5 overflow-hidden" style="border-radius:22px">
+      <h3 class="px-4 pt-3.5 pb-2 text-body font-semibold text-text-primary">Rekomendasi Surat Peringatan</h3>
+      <div class="divide-y divide-hairline">
         <div
           v-for="s in report.spRecommendations"
           :key="s.noReg"
-          class="flex items-center gap-3 rounded-2xl bg-canvas px-3 py-2.5"
+          class="flex items-center gap-3 px-4 py-2.5"
         >
           <span class="min-w-0 flex-1">
             <span class="block text-caption font-semibold text-text-primary truncate">{{ s.nama }}</span>
-            <span class="block text-caption text-text-muted">{{ s.noReg }} · {{ s.alfa }}× alfa · {{ s.persen }}%</span>
+            <span class="block text-[11px] text-text-muted">{{ s.noReg }} · {{ s.alfa }}× alfa · {{ s.persen }}%</span>
           </span>
-          <span class="ds-badge shrink-0" style="background:#FFEDD5;color:#C2410C">{{ s.tingkat }}</span>
+          <span class="shrink-0 text-caption font-bold" style="color:#C2410C">{{ s.tingkat }}</span>
         </div>
       </div>
     </section>
 
-    <!-- Lampiran keaktifan -->
-    <section v-if="report" class="ds-card mb-2 p-4">
-      <h3 class="mb-1 text-h2 font-semibold text-text-primary">Lampiran Persentase Keaktifan</h3>
-      <p class="mb-3 text-caption text-text-muted">
-        {{ report.appendix.length }} beswan aktif, termasuk kelompok Koas dan Profesi.
-      </p>
+    <!-- Peringkat Keaktifan Beswan (diurutkan dari persentase & poin tertinggi) -->
+    <section v-if="report" class="ds-card mb-2 overflow-hidden" style="border-radius:22px">
+      <div class="px-4 pt-4 pb-2.5">
+        <h3 class="text-body font-semibold text-text-primary">Peringkat Keaktifan</h3>
+        <p class="text-[11px] text-text-muted">
+          {{ rankedAppendix.length }} beswan aktif · urut persentase &amp; poin tertinggi
+        </p>
+      </div>
 
-      <div class="space-y-2">
+      <div class="divide-y divide-hairline">
         <div
-          v-for="a in report.appendix"
+          v-for="(a, idx) in rankedAppendix"
           :key="a.noReg"
-          class="flex items-center gap-3 border-b border-hairline pb-2 last:border-0 last:pb-0"
+          class="flex items-center gap-3 px-4 py-2.5"
         >
-          <span class="w-6 shrink-0 text-caption text-text-muted tabular-nums">{{ a.no }}</span>
+          <span
+            class="w-6 shrink-0 text-center text-caption tabular-nums"
+            :class="idx < 3 ? 'font-extrabold text-emerald-deep' : 'font-medium text-text-muted'"
+          >{{ idx + 1 }}</span>
+
           <span class="min-w-0 flex-1">
             <span class="block text-caption font-semibold text-text-primary truncate">{{ a.nama }}</span>
-            <span class="block text-caption text-text-muted">
-              {{ a.noReg }} · {{ a.hadir }}H {{ a.izin }}I {{ a.alfa }}A · {{ a.poin }} poin
+            <span class="block text-[11px] text-text-muted">
+              {{ a.noReg }} · {{ a.hadir }}H {{ a.izin }}I {{ a.alfa }}A · {{ a.poin }} pt
             </span>
           </span>
+
           <span
-            class="ds-badge shrink-0"
-            :style="{
-              backgroundColor: a.klasifikasi === 'HIJAU' ? '#D1FAE5' : a.klasifikasi === 'KUNING' ? '#FEF3C7' : '#FFEDD5',
-              color: STATUS_COLOR[a.klasifikasi],
-            }"
-          >{{ a.persen }}%</span>
+            class="shrink-0 text-caption font-bold tabular-nums"
+            :style="{ color: STATUS_COLOR[a.klasifikasi] }"
+          >{{ String(a.persen).replace('.', ',') }}%</span>
         </div>
       </div>
     </section>
