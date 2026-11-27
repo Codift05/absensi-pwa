@@ -105,55 +105,54 @@ function onVisible() {
       <section
         v-for="ev in active"
         :key="ev.id"
-        class="ds-rise mb-3.5 overflow-hidden p-5 text-white"
-        style="border-radius: 28px; background: radial-gradient(circle at 12% 90%, #D97706 0%, transparent 48%), radial-gradient(circle at 88% 12%, #0EA5A4 0%, transparent 55%), linear-gradient(135deg, #065F46 0%, #047857 52%, #0F766E 100%)"
+        class="ds-rise mb-3 overflow-hidden p-4 text-white"
+        style="border-radius: 24px; background: radial-gradient(circle at 12% 90%, #D97706 0%, transparent 48%), radial-gradient(circle at 88% 12%, #0EA5A4 0%, transparent 55%), linear-gradient(135deg, #065F46 0%, #047857 52%, #0F766E 100%)"
       >
         <div class="flex items-center justify-between">
-          <span class="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25 backdrop-blur-sm">
-            <QrCode :size="18" :stroke-width="2" aria-hidden="true" />
+          <span class="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25 backdrop-blur-sm">
+            <QrCode :size="16" :stroke-width="2" aria-hidden="true" />
           </span>
 
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5">
             <NuxtLink
               to="/scan?mode=pin"
-              class="ds-tap inline-flex h-10 items-center gap-1.5 rounded-full bg-white/15 px-3.5 text-caption font-semibold text-white ring-1 ring-white/25 backdrop-blur-sm"
+              class="ds-tap inline-flex h-9 items-center gap-1 rounded-full bg-white/15 px-3 text-caption font-semibold text-white ring-1 ring-white/25 backdrop-blur-sm"
               aria-label="Gunakan PIN 6 Digit"
             >
-              <KeyRound :size="14" :stroke-width="2.2" aria-hidden="true" /> PIN
+              <KeyRound :size="13" :stroke-width="2.2" aria-hidden="true" /> PIN
             </NuxtLink>
             <NuxtLink
               to="/scan"
-              class="ds-tap flex h-10 w-10 items-center justify-center rounded-full bg-white text-ink shadow-sm"
+              class="ds-tap flex h-9 w-9 items-center justify-center rounded-full bg-white text-ink shadow-sm"
               aria-label="Scan QR Sekarang"
             >
-              <ArrowUpRight :size="18" :stroke-width="2.2" aria-hidden="true" />
+              <ArrowUpRight :size="16" :stroke-width="2.2" aria-hidden="true" />
             </NuxtLink>
           </div>
         </div>
 
-        <p class="mt-4 text-caption font-medium text-white/80">
+        <p class="mt-3 text-caption font-medium text-white/80">
           Presensi dibuka · +{{ ev.basePoints }} poin
         </p>
-        <h2 class="mt-0.5 text-[21px] font-bold leading-snug text-white">
+        <h2 class="mt-0.5 text-[18px] font-bold leading-snug text-white">
           {{ ev.title }}
         </h2>
 
-        <div class="mt-4 flex items-end justify-between gap-3">
+        <div class="mt-3 flex items-end justify-between gap-3">
           <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-white/85">
             <span class="inline-flex items-center gap-1">
-              <Clock :size="13" :stroke-width="2" aria-hidden="true" /> {{ ev.startTime.slice(0, 5) }} WITA
+              <Clock :size="12" :stroke-width="2" aria-hidden="true" /> {{ ev.startTime.slice(0, 5) }} WITA
             </span>
             <span v-if="ev.location" class="inline-flex items-center gap-1 truncate">
-              <MapPin :size="13" :stroke-width="2" aria-hidden="true" /> {{ ev.location }}
+              <MapPin :size="12" :stroke-width="2" aria-hidden="true" /> {{ ev.location }}
             </span>
           </p>
 
-          <!-- Progressive dot motif (ref: Credit Factors hero) -->
-          <div class="flex shrink-0 items-center gap-1.5" aria-hidden="true">
+          <div class="flex shrink-0 items-center gap-1" aria-hidden="true">
             <span class="h-1.5 w-1.5 rounded-full bg-white/40" />
             <span class="h-2 w-2 rounded-full bg-white/60" />
             <span class="h-2.5 w-2.5 rounded-full bg-white/80" />
-            <span class="h-3.5 w-3.5 rounded-full bg-white" />
+            <span class="h-3 w-3 rounded-full bg-white" />
           </div>
         </div>
       </section>
