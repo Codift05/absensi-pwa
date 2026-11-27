@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  CheckCircle2, XCircle, Link2, Gift, NotebookPen, Hourglass, Plus, Search, Inbox,
+  Check, X, Link2, NotebookPen, Hourglass, Plus, Search, Inbox, ArrowUpRight,
 } from 'lucide-vue-next'
 import { errMessage } from '~/utils/format'
 
