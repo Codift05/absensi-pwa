@@ -106,11 +106,13 @@ select {
   caret-color: var(--color-emerald-deep);
 }
 
-/* Cincin fokus satu bahasa untuk seluruh kontrol, menggantikan bawaan browser */
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+/* Cincin fokus lembut hanya untuk navigasi keyboard pada kontrol non-teks */
+:where(a, button, summary, [tabindex]):focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
-  border-radius: 12px;
+}
+:where(input, select, textarea):focus-visible {
+  outline: none;
 }
 
 /* R-39: affordance kursor seragam pada seluruh kontrol interaktif */
@@ -249,13 +251,17 @@ html.ds-scroll-locked [data-app-scroll] {
     line-height: var(--text-body--line-height);
     color: var(--color-text-primary);
     outline: none;
+    transition: background-color 150ms ease;
   }
   .ds-input::placeholder { color: var(--color-text-muted); }
+  .ds-input:focus { background-color: #F4F7F5; }
   .ds-card .ds-input,
   .ds-sheet .ds-input { background-color: var(--color-canvas); }
+  .ds-card .ds-input:focus,
+  .ds-sheet .ds-input:focus { background-color: #DFE7E2; }
   .ds-input:focus-visible {
-    box-shadow: var(--focus-ring);
-    border-radius: 16px;
+    outline: none;
+    box-shadow: none;
   }
 
   /* --- Lencana -------------------------------------------------------- */
