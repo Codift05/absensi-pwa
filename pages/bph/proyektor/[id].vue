@@ -141,45 +141,47 @@ function onFs() { isFullscreen.value = !!document.fullscreenElement }
         <div class="flex shrink-0 gap-2">
           <button
             type="button" class="ds-tap ds-icon-btn bg-surface text-text-primary"
+            style="width:40px;height:40px"
             :aria-label="isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'"
             @click="toggleFullscreen"
           >
-            <component :is="isFullscreen ? Minimize2 : Maximize2" :size="18" :stroke-width="2.2" />
+            <component :is="isFullscreen ? Minimize2 : Maximize2" :size="17" :stroke-width="2.2" />
           </button>
           <NuxtLink
             to="/bph/agenda"
             class="ds-tap ds-icon-btn bg-surface text-text-primary"
+            style="width:40px;height:40px"
             aria-label="Tutup layar proyektor"
           >
-            <X :size="18" :stroke-width="2.2" />
+            <X :size="17" :stroke-width="2.2" />
           </NuxtLink>
         </div>
       </header>
 
-      <div class="mt-6 grid flex-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div class="mt-4 grid flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <!-- QR + PIN -->
-        <section class="ds-card flex flex-col items-center justify-center p-6 lg:p-10" style="border-radius:28px">
+        <section class="ds-card flex flex-col items-center justify-center p-5 lg:p-10" style="border-radius:24px">
           <div class="relative">
             <img
               v-if="qrDataUrl"
               :src="qrDataUrl"
               alt="Kode QR presensi"
-              class="h-auto w-full max-w-[min(58vh,460px)] rounded-[24px]"
+              class="h-auto w-full max-w-[min(48vh,420px)] rounded-[20px]"
               style="image-rendering: pixelated"
             >
             <div
               v-else
-              class="aspect-square w-[min(58vh,460px)] animate-pulse rounded-[24px] bg-canvas"
+              class="aspect-square w-[min(48vh,420px)] animate-pulse rounded-[20px] bg-canvas"
             />
           </div>
 
           <!-- Hitung mundur 20 detik -->
-          <div class="mt-5 w-full max-w-[min(58vh,460px)]">
+          <div class="mt-4 w-full max-w-[min(48vh,420px)]">
             <div class="flex items-baseline justify-between">
-              <p class="text-body font-semibold text-text-primary">Kode berganti otomatis</p>
-              <p class="text-h1 font-extrabold tabular-nums text-emerald-deep">{{ remaining }}s</p>
+              <p class="text-caption font-semibold text-text-primary">Kode berganti otomatis</p>
+              <p class="text-h2 font-extrabold tabular-nums text-emerald-deep">{{ remaining }}s</p>
             </div>
-            <div class="mt-2 h-2.5 overflow-hidden rounded-full bg-canvas">
+            <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-canvas">
               <div
                 class="h-full rounded-full bg-emerald"
                 :style="{ width: `${progress * 100}%`, transition: 'width 250ms linear' }"
