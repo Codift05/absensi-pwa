@@ -61,36 +61,37 @@ const grouped = computed(() => {
           <span class="text-caption text-text-muted">≥ {{ g.threshold }} kali alfa · {{ g.items.length }} beswan</span>
         </div>
 
-        <div class="space-y-2.5">
+        <div class="ds-card divide-y divide-hairline overflow-hidden" style="border-radius:22px">
           <article
             v-for="r in g.items"
             :key="r.userId"
-            class="ds-card p-4"
-            style="border-radius:18px"
+            class="p-4"
           >
-            <div class="flex items-start gap-3">
-              <span
-                class="ds-icon-pill"
-                :style="{ backgroundColor: LEVEL_UI[g.level]!.bg, color: LEVEL_UI[g.level]!.fg }"
-              ><ShieldAlert :size="18" :stroke-width="2.2" /></span>
-
+            <div class="flex items-start justify-between gap-3">
               <div class="min-w-0 flex-1">
-                <h3 class="text-h2 font-semibold text-text-primary truncate">{{ r.fullName }}</h3>
+                <h3 class="text-body font-semibold text-text-primary truncate">{{ r.fullName }}</h3>
                 <p class="text-caption text-text-muted">
                   {{ r.noReg }} · {{ r.alfa }}× alfa · keaktifan {{ fmtPercent(r.attendancePercent) }}
                 </p>
-                <p v-if="r.counselNote" class="mt-1.5 rounded-xl bg-canvas px-3 py-2 text-caption text-text-muted">
+                <p v-if="r.counselNote" class="mt-1.5 border-l-2 border-hairline pl-3 text-caption text-text-muted">
                   {{ r.counselNote }}
                 </p>
               </div>
+              <ShieldAlert
+                :size="18"
+                :stroke-width="2"
+                class="mt-0.5 shrink-0"
+                :style="{ color: LEVEL_UI[g.level]!.fg }"
+                aria-hidden="true"
+              />
             </div>
 
             <button
               type="button"
-              class="ds-tap mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-4 text-caption font-semibold"
+              class="ds-tap mt-3 flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full px-4 text-caption font-semibold"
               :class="r.isCounseled
                 ? 'bg-tint text-emerald-deep'
-                : 'bg-canvas text-text-primary'"
+                : 'bg-ink text-white'"
               :disabled="busy === r.userId"
               @click="toggleCounsel(r.userId, r.spLevel, r.isCounseled)"
             >
