@@ -80,10 +80,11 @@ function onVisible() {
           v-if="isBph"
           to="/bph"
           class="ds-tap ds-icon-btn bg-surface text-ink"
+          style="width:40px;height:40px"
           aria-label="Buka Dashboard BPH"
           title="Dashboard BPH"
         >
-          <LayoutDashboard :size="18" :stroke-width="2" aria-hidden="true" />
+          <LayoutDashboard :size="17" :stroke-width="2" aria-hidden="true" />
         </NuxtLink>
       </div>
     </header>
