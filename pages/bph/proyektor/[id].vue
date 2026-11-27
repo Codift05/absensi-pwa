@@ -122,17 +122,17 @@ function onFs() { isFullscreen.value = !!document.fullscreenElement }
       </div>
     </div>
 
-    <div v-else-if="data" class="mx-auto flex min-h-dvh max-w-[1280px] flex-col p-5 lg:p-8">
-      <!-- Kepala -->
-      <header class="flex items-start justify-between gap-4">
+    <div v-else-if="data" class="mx-auto flex min-h-dvh max-w-[1280px] flex-col p-4 lg:p-8">
+      <!-- Kepala (tanpa eyebrow pill di atas judul) -->
+      <header class="flex items-start justify-between gap-3">
         <div class="min-w-0">
-          <span class="ds-badge bg-tint text-emerald-deep font-semibold">
+          <p class="text-caption font-semibold text-emerald-deep">
             {{ data.event.categoryLabel }} · poin penuh +{{ data.event.basePoints }}
-          </span>
-          <h1 class="mt-2 truncate text-[clamp(22px,3.2vw,38px)] font-extrabold leading-tight text-text-primary">
+          </p>
+          <h1 class="mt-0.5 truncate text-[clamp(20px,3vw,36px)] font-extrabold leading-tight text-text-primary">
             {{ data.event.title }}
           </h1>
-          <p class="mt-1 text-body text-text-muted">
+          <p class="mt-0.5 text-caption text-text-muted">
             {{ data.event.dateLabel }} · mulai {{ data.event.startTime }} WITA
             <template v-if="data.event.location"> · {{ data.event.location }}</template>
           </p>
