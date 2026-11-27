@@ -15,7 +15,7 @@ withDefaults(defineProps<{
 <template>
   <div
     class="flex min-h-full flex-col pt-safe"
-    :class="[flush ? '' : 'px-5', withNav ? 'pb-[116px]' : 'pb-6']"
+    :class="[flush ? '' : 'px-4', withNav ? 'pb-[104px]' : 'pb-6']"
   >
     <slot />
   </div>
