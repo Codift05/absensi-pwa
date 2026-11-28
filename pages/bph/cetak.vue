@@ -19,18 +19,29 @@ const STATUS_COLOR: Record<string, string> = { HIJAU: '#047857', KUNING: '#B4530
 </script>
 
 <template>
-  <div class="min-h-dvh bg-canvas pt-safe py-5">
-    <!-- Bilah aksi (tidak ikut tercetak) -->
-    <div class="no-print mx-auto mb-5 flex max-w-[820px] items-center justify-between gap-3 px-5">
-      <NuxtLink to="/bph/laporan" class="ds-btn-ghost ds-tap">
-        <ArrowLeft :size="17" :stroke-width="2.2" /> Kembali
-      </NuxtLink>
-      <button type="button" class="ds-btn-dark ds-tap" @click="cetak">
-        <Printer :size="17" :stroke-width="2.2" /> Cetak / Simpan PDF
-      </button>
-    </div>
+  <div class="print-shell fixed inset-0 flex flex-col bg-canvas">
+    <!-- Bilah aksi tetap di atas (tidak ikut tercetak) -->
+    <header class="no-print shrink-0 border-b border-hairline bg-canvas px-4 pb-3 pt-safe">
+      <div class="mx-auto flex max-w-[820px] items-center justify-between gap-3 pt-2.5">
+        <NuxtLink
+          to="/bph/laporan"
+          class="ds-tap inline-flex h-10 items-center gap-1.5 rounded-full bg-surface px-4 text-caption font-semibold text-ink"
+        >
+          <ArrowLeft :size="16" :stroke-width="2.2" /> Kembali
+        </NuxtLink>
+        <button
+          type="button"
+          class="ds-tap inline-flex h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-caption font-semibold text-white"
+          @click="cetak"
+        >
+          <Printer :size="16" :stroke-width="2.2" /> Cetak / Simpan PDF
+        </button>
+      </div>
+    </header>
 
-    <article v-if="r" class="sheet mx-auto max-w-[820px] bg-white px-10 py-10 text-[#111827]">
+    <!-- Area gulir penuh agar seluruh laporan bisa dilihat dari atas sampai tanda tangan -->
+    <div class="print-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-none px-3 py-4 pb-safe sm:px-5 sm:py-6">
+      <article v-if="r" class="sheet mx-auto max-w-[820px] overflow-x-auto rounded-[20px] bg-white px-4 py-6 text-[#111827] sm:px-10 sm:py-10">
       <header class="mb-6 border-b-2 border-[#10B981] pb-4 text-center">
         <h1 class="text-[20px] font-extrabold uppercase tracking-wide">{{ r.identity.judul }}</h1>
         <p class="mt-1 text-[13px] font-semibold">{{ r.identity.paguyuban }}</p>
@@ -182,6 +193,7 @@ const STATUS_COLOR: Record<string, string> = { HIJAU: '#047857', KUNING: '#B4530
         </div>
       </section>
     </article>
+    </div>
   </div>
 </template>
 
@@ -225,8 +237,9 @@ const STATUS_COLOR: Record<string, string> = { HIJAU: '#047857', KUNING: '#B4530
 
 @media print {
   .no-print { display: none !important; }
-  :global(body) { background: #fff !important; }
-  .sheet { box-shadow: none; max-width: none; padding: 0; }
+  :global(html), :global(body) { height: auto !important; overflow: visible !important; background: #fff !important; }
+  .print-shell, .print-scroll { position: static !important; overflow: visible !important; height: auto !important; padding: 0 !important; background: #fff !important; }
+  .sheet { box-shadow: none; max-width: none; padding: 0; border-radius: 0; overflow: visible !important; }
   .break-before { break-before: page; }
   .rep-table thead { display: table-header-group; }
   .rep-table tr { break-inside: avoid; }
