@@ -55,6 +55,13 @@ const activeIndex = computed(() => {
     style="padding-bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 20px))"
     aria-label="Navigasi utama"
   >
+    <!-- Penutup lembut agar konten scroll tidak mengintip di bawah dock navbar -->
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-x-0 bottom-0 top-5"
+      style="background: linear-gradient(to bottom, rgba(234, 240, 236, 0) 0%, rgba(234, 240, 236, 0.9) 48%, #EAF0EC 82%)"
+    />
+
     <!-- Apple Liquid Glass Dock: tepat di atas home indicator & tetap terbaca di atas kartu gelap -->
     <div class="pointer-events-auto relative">
       <div
