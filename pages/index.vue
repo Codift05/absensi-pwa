@@ -8,7 +8,10 @@ import { fmtPoints, greeting, type ActivityStatus } from '~/utils/format'
 useHead({ title: 'Beranda · Portal Presensi PSKSE UNSRAT' })
 
 const { user, isBph } = useAuth()
-const { data, refresh, pending, error } = await useFetch('/api/beswan/summary', { lazy: true })
+const { data, refresh, pending, error } = await useFetch('/api/beswan/summary', {
+  lazy: true,
+  getCachedData: (key, nuxtApp) => nuxtApp.payload.data[key] ?? nuxtApp.static.data[key],
+})
 
 const recap = computed(() => data.value?.recap)
 const active = computed(() => data.value?.activeEvents?.filter(e => e.myStatus !== 'HADIR') ?? [])
@@ -63,6 +66,7 @@ onMounted(() => {
     const raw = localStorage.getItem(DISMISS_KEY)
     if (raw) dismissedIds.value = JSON.parse(raw)
   } catch {}
+  if (data.value) refresh()
   document.addEventListener('visibilitychange', onVisible)
 })
 onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))

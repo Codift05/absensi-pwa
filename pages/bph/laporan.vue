@@ -13,7 +13,14 @@ const QUARTERS = [
   { value: 'TW4', label: 'TW 4' },
 ]
 
-const { data: report, pending, error, refresh } = await useFetch('/api/bph/report', { query: { quarter }, lazy: false })
+const { data: report, pending, error, refresh } = await useFetch('/api/bph/report', {
+  query: { quarter },
+  lazy: true,
+  getCachedData: (key, nuxtApp) => nuxtApp.payload.data[key] ?? nuxtApp.static.data[key],
+})
+onMounted(() => {
+  if (report.value) refresh()
+})
 
 const EXPORTS = [
   { format: 'xlsx', label: 'Excel (.xlsx)', desc: '6 lembar kerja lengkap', icon: Table2, dark: false },

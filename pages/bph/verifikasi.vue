@@ -27,7 +27,11 @@ const busyId = ref<string | null>(null)
 
 const { data: leaves, refresh: refreshLeaves } = await useFetch('/api/bph/leaves', {
   query: { status: leaveStatus },
-  lazy: false,
+  lazy: true,
+  getCachedData: (key, nuxtApp) => nuxtApp.payload.data[key] ?? nuxtApp.static.data[key],
+})
+onMounted(() => {
+  if (leaves.value) refreshLeaves()
 })
 
 async function review(id: string, action: 'APPROVE' | 'REJECT') {

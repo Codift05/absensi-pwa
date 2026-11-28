@@ -10,7 +10,11 @@ useHead({ title: 'Dashboard BPH · PSKSE UNSRAT' })
 const quarter = useState<string>('bph:quarter', () => 'ALL')
 const { data, refresh, pending, error } = await useFetch('/api/bph/dashboard', {
   query: { quarter },
-  lazy: false,
+  lazy: true,
+  getCachedData: (key, nuxtApp) => nuxtApp.payload.data[key] ?? nuxtApp.static.data[key],
+})
+onMounted(() => {
+  if (data.value) refresh()
 })
 
 const cls = computed(() => data.value?.classification)

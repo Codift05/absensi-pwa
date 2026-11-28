@@ -7,7 +7,11 @@ import { errMessage } from '~/utils/format'
 useHead({ title: 'Pengajuan Izin · Portal Presensi PSKSE UNSRAT' })
 
 const toast = useToast()
-const { data, refresh, pending, error } = await useFetch('/api/beswan/leaves', { lazy: false })
+const { data, refresh, pending, error } = await useFetch('/api/beswan/leaves', {
+  lazy: true,
+  getCachedData: (key, nuxtApp) => nuxtApp.payload.data[key] ?? nuxtApp.static.data[key],
+})
+onMounted(() => { if (data.value) refresh() })
 
 const sheetOpen = ref(false)
 const submitting = ref(false)

@@ -8,7 +8,10 @@ import { fmtPoints, STATUS_STYLE, type ActivityStatus } from '~/utils/format'
 useHead({ title: 'Profil · Portal Presensi PSKSE UNSRAT' })
 
 const { user, logout } = useAuth()
-const { data } = await useFetch('/api/beswan/summary', { lazy: true })
+const { data, refresh } = await useFetch('/api/beswan/summary', {
+  lazy: true,
+  getCachedData: (key, nuxtApp) => nuxtApp.payload.data[key] ?? nuxtApp.static.data[key],
+})
 const recap = computed(() => data.value?.recap)
 const statusText = computed(() => {
   if (!recap.value) return ''
@@ -23,6 +26,7 @@ const isIos = ref(false)
 const installed = ref(false)
 
 onMounted(() => {
+  if (data.value) refresh()
   isIos.value = /iphone|ipad|ipod/i.test(navigator.userAgent)
   installed.value = window.matchMedia('(display-mode: standalone)').matches
     || window.matchMedia('(display-mode: fullscreen)').matches

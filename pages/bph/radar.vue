@@ -6,7 +6,14 @@ useHead({ title: 'Radar Surat Peringatan · BPH PSKSE UNSRAT' })
 
 const toast = useToast()
 const quarter = useState<string>('bph:quarter', () => 'ALL')
-const { data, refresh } = await useFetch('/api/bph/dashboard', { query: { quarter }, lazy: false })
+const { data, refresh } = await useFetch('/api/bph/dashboard', {
+  query: { quarter },
+  lazy: true,
+  getCachedData: (key, nuxtApp) => nuxtApp.payload.data[key] ?? nuxtApp.static.data[key],
+})
+onMounted(() => {
+  if (data.value) refresh()
+})
 
 const busy = ref<string | null>(null)
 

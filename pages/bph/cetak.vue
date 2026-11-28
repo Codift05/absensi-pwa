@@ -9,7 +9,7 @@ definePageMeta({ layout: false })
 useHead({ title: 'Pratinjau Cetak Laporan · PSKSE UNSRAT' })
 
 const quarter = useState<string>('bph:quarter', () => 'ALL')
-const { data: r } = await useFetch('/api/bph/report', { query: { quarter }, lazy: false })
+const { data: r } = await useFetch('/api/bph/report', { lazy: true, query: { quarter } })
 
 function cetak() {
   if (import.meta.client) window.print()

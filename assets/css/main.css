@@ -335,8 +335,8 @@ html.ds-scroll-locked [data-app-scroll] {
 .tab-left-leave-active,
 .tab-right-leave-active {
   transition:
-    transform 320ms cubic-bezier(0.32, 0.72, 0, 1),
-    opacity 320ms cubic-bezier(0.32, 0.72, 0, 1);
+    transform 100ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 100ms cubic-bezier(0.23, 1, 0.32, 1);
   will-change: transform, opacity;
 }
 
@@ -366,16 +366,16 @@ html.ds-scroll-locked [data-app-scroll] {
 
 /* Perpindahan tanpa arah (mis. masuk atau keluar akun) */
 .tab-fade-enter-active,
-.tab-fade-leave-active { transition: opacity 200ms ease; }
+.tab-fade-leave-active { transition: opacity 90ms ease-out; }
 .tab-fade-enter-from,
 .tab-fade-leave-to { opacity: 0; }
 
-/* --- Animasi masuk halus --- */
+/* --- Animasi masuk cepat --- */
 @keyframes ds-rise {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.ds-rise { animation: ds-rise 320ms cubic-bezier(0.2, 0, 0.2, 1) both; }
+.ds-rise { animation: ds-rise 140ms cubic-bezier(0.23, 1, 0.32, 1) both; }
 
 @keyframes ds-sheet-up {
   from { transform: translateY(100%); }

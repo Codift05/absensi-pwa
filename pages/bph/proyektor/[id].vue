@@ -14,7 +14,7 @@ const route = useRoute()
 const toast = useToast()
 const id = computed(() => String(route.params.id))
 
-const { data, error } = await useFetch(`/api/bph/events/${id.value}/projector`, { lazy: false })
+const { data, error } = await useFetch(`/api/bph/events/${id.value}/projector`, { lazy: true })
 
 useHead({ title: () => `Layar Presensi · ${data.value?.event.title ?? 'PSKSE UNSRAT'}` })
 

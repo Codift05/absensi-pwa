@@ -23,8 +23,8 @@ type Item = {
   isIncomplete: boolean; emergencyExempt: boolean; points: number; location: string | null
 }
 
-const items = ref<Item[]>([])
-const total = ref(0)
+const items = useState<Item[]>('riwayat:items', () => [])
+const total = useState<number>('riwayat:total', () => 0)
 const hasMore = ref(false)
 const loading = ref(false)
 const api = useApi()
@@ -68,7 +68,8 @@ const grouped = computed(() => {
   return Array.from(map.entries()).map(([month, list]) => ({ month, list }))
 })
 
-await load(true)
+// Jangan blokir perpindahan tab; tampilkan cache instan lalu segarkan di latar belakang
+onMounted(() => { load(true) })
 </script>
 
 <template>

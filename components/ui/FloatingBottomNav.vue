@@ -69,18 +69,18 @@ const activeIndex = computed(() => {
         class="pointer-events-none absolute inset-x-8 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-emerald/35 to-transparent"
       />
 
-      <!-- Pil aktif efek lensa mutiara kaca iOS yang meluncur & memantul halus -->
+      <!-- Pil aktif ringan (tanpa nested backdrop-filter agar geser 60/120fps <= 100ms) -->
       <span
         aria-hidden="true"
         class="pointer-events-none absolute top-1 bottom-1 left-1 rounded-full"
         :style="{
           width: `calc((100% - 8px) / ${tabs.length})`,
           transform: `translateX(${activeIndex * 100}%)`,
-          transition: 'transform 360ms cubic-bezier(0.34, 1.28, 0.64, 1)',
-          background: 'linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(242, 248, 245, 0.84) 100%)',
-          backdropFilter: 'blur(8px)',
+          willChange: 'transform',
+          transition: 'transform 100ms cubic-bezier(0.23, 1, 0.32, 1)',
+          background: 'linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(242, 248, 245, 0.92) 100%)',
           border: '1px solid rgba(255, 255, 255, 0.95)',
-          boxShadow: 'inset 0 1.5px 1px rgba(255, 255, 255, 1), inset 0 -1.5px 2px rgba(16, 185, 129, 0.08), 0 4px 14px -2px rgba(17, 24, 39, 0.14), 0 1px 3px rgba(17, 24, 39, 0.06)',
+          boxShadow: 'inset 0 1.5px 1px rgba(255, 255, 255, 1), 0 3px 10px -2px rgba(17, 24, 39, 0.14)',
         }"
       />
 

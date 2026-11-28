@@ -48,7 +48,11 @@ watch(status, () => { page.value = 1 })
 
 const { data, refresh, pending } = await useFetch('/api/bph/events', {
   query: { page, q: debounced, status },
-  lazy: false,
+  lazy: true,
+  getCachedData: (key, nuxtApp) => nuxtApp.payload.data[key] ?? nuxtApp.static.data[key],
+})
+onMounted(() => {
+  if (data.value) refresh()
 })
 
 const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' })
