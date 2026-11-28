@@ -14,53 +14,79 @@
 
     <!-- Tiga garis energi di atas kepala -->
     <g stroke="#1E2022" stroke-linecap="round" fill="none">
-      <path d="M126 174 L162 204" stroke-width="18"/>
-      <path d="M196 102 L214 162" stroke-width="22"/>
-      <path d="M294 82 L288 140" stroke-width="20"/>
+      <path d="M108 168 L142 198" stroke-width="18"/>
+      <path d="M186 92 L204 150" stroke-width="22"/>
+      <path d="M290 74 L284 130" stroke-width="20"/>
     </g>
 
-    <!-- Maskot bulat mengintip & melambai -->
+    <!-- Karakter Burung KSE mengintip & melambai dengan sayap -->
     <path
-      d="M 136 534
-         C 122 478, 118 424, 92 384
-         C 58 332, 62 272, 108 256
-         C 146 244, 178 272, 186 294
-         C 214 214, 294 168, 386 176
-         C 452 182, 502 206, 534 232
+      d="M 150 534
+         C 142 482, 134 436, 102 396
+         C 60 344, 52 282, 88 256
+         C 110 240, 136 246, 152 260
+         C 150 242, 168 228, 190 238
+         C 202 244, 210 258, 212 272
+         C 238 200, 306 164, 386 170
+         C 394 144, 418 134, 434 150
+         C 444 160, 442 174, 436 184
+         C 482 198, 514 222, 534 246
          L 534 534 Z"
-      fill="#FFFFFF"
+      fill="#FCD34D"
       stroke="#1E2022"
       stroke-width="22"
       stroke-linecap="round"
       stroke-linejoin="round"
     />
 
-    <!-- Aksen hati emas hangat di tangan yang melambai -->
-    <g transform="translate(120 322) rotate(-22)">
-      <path
-        d="M 0 12 C -16 -2, -22 -14, -12 -22 C -4 -28, 4 -18, 0 -10 C -4 -18, 4 -28, 12 -22 C 22 -14, 16 -2, 0 12 Z"
-        fill="#FBBF24"
-      />
-    </g>
+    <!-- Perut putih lembut burung -->
+    <path
+      d="M 226 534
+         C 226 456, 286 410, 376 412
+         C 454 414, 512 454, 534 510
+         L 534 534 Z"
+      fill="#FFFBEB"
+    />
+
+    <!-- Aksen garis bulu sayap bagian dalam -->
+    <path
+      d="M 158 344 C 174 366, 186 392, 188 418"
+      fill="none"
+      stroke="#1E2022"
+      stroke-width="16"
+      stroke-linecap="round"
+    />
 
     <!-- Mata kiri (pil miring ekspresif) -->
     <rect
-      x="248"
-      y="302"
-      width="32"
-      height="66"
-      rx="16"
+      x="246"
+      y="282"
+      width="30"
+      height="62"
+      rx="15"
       fill="#1E2022"
-      transform="rotate(-20 264 335)"
+      transform="rotate(-16 261 313)"
     />
 
     <!-- Mata kanan (kedipan ceria) -->
     <path
-      d="M 382 268 L 344 306 L 392 324"
+      d="M 382 256 L 346 290 L 392 310"
       fill="none"
       stroke="#1E2022"
       stroke-width="22"
       stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+
+    <!-- Paruh burung oranye-hangat yang imut -->
+    <path
+      d="M 284 352
+         C 284 334, 342 330, 346 350
+         C 348 366, 326 392, 310 392
+         C 294 392, 284 370, 284 352 Z"
+      fill="#F97316"
+      stroke="#1E2022"
+      stroke-width="16"
       stroke-linejoin="round"
     />
   </g>
