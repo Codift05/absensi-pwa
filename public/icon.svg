@@ -1,9 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Absen PSKSE">
   <defs>
-    <linearGradient id="bg" x1="15%" y1="0%" x2="85%" y2="100%">
-      <stop offset="0%" stop-color="#14C98E"/>
-      <stop offset="100%" stop-color="#059669"/>
-    </linearGradient>
     <clipPath id="birdBody">
       <!-- Siluet burung merpati minimalis yang imut & bersih (tanpa outline) -->
       <path
@@ -20,44 +16,43 @@
     </clipPath>
   </defs>
 
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="112" fill="#A3F752"/>
 
-  <!-- Kilau bintang empat sudut di kanan atas -->
+  <!-- Kilau bintang empat sudut hitam di kanan atas -->
   <path
     d="M 392 94
        C 396 122, 404 130, 432 134
        C 404 138, 396 146, 392 174
        C 388 146, 380 138, 352 134
        C 380 130, 388 122, 392 94 Z"
-    fill="#FDE68A"
+    fill="#111111"
   />
 
   <!-- Badan burung putih bersih + bayangan lembut cel-shading -->
   <g transform="rotate(-7 256 276)">
     <g clip-path="url(#birdBody)">
       <rect x="60" y="130" width="400" height="280" fill="#FFFFFF"/>
-      <!-- Bayangan lengkung mint lembut di sisi kanan bawah -->
       <path
         d="M 150 374
            C 248 378, 342 326, 366 220
            L 450 230
            L 430 410
            L 140 410 Z"
-        fill="#D1FAE5"
+        fill="#E5FCD0"
       />
     </g>
 
     <!-- Sepasang mata pil minimalis -->
-    <rect x="206" y="240" width="24" height="44" rx="12" fill="#18181B"/>
-    <rect x="256" y="240" width="24" height="44" rx="12" fill="#18181B"/>
+    <rect x="206" y="240" width="24" height="44" rx="12" fill="#111111"/>
+    <rect x="256" y="240" width="24" height="44" rx="12" fill="#111111"/>
 
-    <!-- Paruh burung emas-oranye kecil di tengah -->
+    <!-- Paruh burung oranye-hangat kecil di tengah -->
     <path
       d="M 230 294
          C 230 284, 256 284, 256 294
          C 256 304, 247 316, 243 316
          C 239 316, 230 304, 230 294 Z"
-      fill="#F59E0B"
+      fill="#F97316"
     />
   </g>
 </svg>

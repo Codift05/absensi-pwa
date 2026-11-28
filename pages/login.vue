@@ -54,14 +54,14 @@ async function submit() {
       <!-- Merek di tengah dengan animasi masuk halus -->
       <div class="ds-rise flex flex-col items-center text-center">
         <img
-          src="/icon.svg?v=2"
+          src="/icon.svg?v=3"
           alt="Logo Absen PSKSE"
           width="68"
           height="68"
           class="h-[68px] w-[68px] rounded-[20px]"
         >
         <p class="mt-4 text-[34px] font-extrabold tracking-tight leading-none text-ink">
-          absen<span class="text-emerald">.</span>kse
+          absen<span class="text-[#8AE934]">.</span>kse
         </p>
       </div>
 
@@ -172,7 +172,7 @@ async function submit() {
 
             <button
               type="submit"
-              class="ds-tap mt-2 flex h-[52px] w-full items-center justify-center rounded-full bg-[#34D399] text-body font-bold text-ink disabled:opacity-60"
+              class="ds-tap mt-2 flex h-[52px] w-full items-center justify-center rounded-full bg-[#A3F752] text-body font-bold text-[#111111] disabled:opacity-60"
               :disabled="loading"
             >
               <template v-if="loading">Memproses…</template>
