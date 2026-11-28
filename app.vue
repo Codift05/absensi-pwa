@@ -29,6 +29,7 @@ useHead({
 
 <template>
   <div>
+    <VitePwaManifest />
     <NuxtLayout>
       <NuxtPage :transition="pageTransition" />
     </NuxtLayout>
