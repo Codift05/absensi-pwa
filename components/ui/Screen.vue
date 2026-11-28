@@ -15,7 +15,8 @@ withDefaults(defineProps<{
 <template>
   <div
     class="flex min-h-full flex-col pt-safe"
-    :class="[flush ? '' : 'px-4', withNav ? 'pb-[84px]' : 'pb-6']"
+    :class="[flush ? '' : 'px-4', withNav ? '' : 'pb-6']"
+    :style="withNav ? { paddingBottom: 'calc(84px + max(10px, calc(env(safe-area-inset-bottom, 0px) - 20px)))' } : undefined"
   >
     <slot />
   </div>

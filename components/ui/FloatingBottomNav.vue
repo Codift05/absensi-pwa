@@ -40,7 +40,7 @@ const activeIndex = computed(() => {
 <template>
   <nav
     class="absolute left-0 right-0 bottom-0 z-40 px-4 pointer-events-none"
-    style="padding-bottom: max(8px, calc(env(safe-area-inset-bottom) - 18px))"
+    style="padding-bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 20px))"
     aria-label="Navigasi utama"
   >
     <!-- Apple Liquid Glass Dock: tepat di atas home indicator & tetap terbaca di atas kartu gelap -->
