@@ -27,7 +27,7 @@ const FILTERS = [
 
 const STATUS_UI = {
   UPCOMING: { bg: '#F3F4F6', fg: '#4B5563', label: 'Akan datang' },
-  OPEN: { bg: '#D1FAE5', fg: '#047857', label: 'Presensi dibuka' },
+  OPEN: { bg: '#A3F752', fg: '#111111', label: 'Presensi dibuka' },
   CLOSED: { bg: '#E5E7EB', fg: '#4B5563', label: 'Ditutup' },
 } as const
 
@@ -117,7 +117,7 @@ async function setStatus(id: string, action: 'OPEN' | 'CLOSE') {
       <template #action>
         <button
           type="button"
-          class="ds-tap ds-icon-btn bg-emerald-deep text-white"
+          class="ds-tap ds-icon-btn bg-[#A3F752] text-[#111111]"
           style="width:40px;height:40px"
           aria-label="Buat agenda baru"
           @click="sheetOpen = true"
@@ -195,7 +195,7 @@ async function setStatus(id: string, action: 'OPEN' | 'CLOSE') {
                 <button
                   v-if="ev.status === 'UPCOMING'"
                   type="button"
-                  class="ds-tap inline-flex h-8 items-center gap-1 rounded-full bg-emerald-deep px-3 text-[11px] font-semibold text-white"
+                  class="ds-tap inline-flex h-8 items-center gap-1 rounded-full bg-[#A3F752] px-3 text-[11px] font-semibold text-[#111111]"
                   :disabled="busyId === ev.id"
                   @click="setStatus(ev.id, 'OPEN')"
                 >
@@ -301,7 +301,7 @@ async function setStatus(id: string, action: 'OPEN' | 'CLOSE') {
             <span class="block text-caption font-semibold text-text-primary">Langsung buka presensi</span>
             <span class="block text-caption text-text-muted">Beswan dapat memindai QR segera setelah dibuat</span>
           </span>
-          <input v-model="form.openNow" type="checkbox" class="h-5 w-5 accent-[#10B981]">
+          <input v-model="form.openNow" type="checkbox" class="h-5 w-5 accent-[#A3F752]">
         </label>
 
         <button type="submit" class="ds-btn-dark ds-tap w-full" :disabled="submitting">

@@ -26,9 +26,9 @@
 
   /* --- Hijau merek --- */
   --color-emerald: #A3F752;       /* bidang non-teks: batang, progres, indikator */
-  --color-emerald-deep: #047857;  /* teks & ikon hijau kontras tinggi */
-  --color-tint: #D1FAE5;
-  --color-tint-soft: #ECFDF5;
+  --color-emerald-deep: #111111;  /* teks & ikon kontras tinggi di atas limau/putih */
+  --color-tint: #E6FDBB;
+  --color-tint-soft: #F4FEE2;
 
   /* --- Kontras tinggi --- */
   --color-ink: #18181B;

@@ -38,10 +38,10 @@ function barHeight(v: number): number {
   return Math.max(18, Math.round(ratio * props.height))
 }
 
-/** Nilai negatif ditandai coral; batang aktif memakai emerald-deep / coral-ink. */
+/** Nilai negatif ditandai coral; batang aktif memakai limau #A3F752 / coral-ink. */
 function barColor(v: number, active: boolean): string {
   if (v < 0) return active ? '#C2410C' : '#FED7AA'
-  return active ? '#047857' : '#E2E8F0'
+  return active ? '#A3F752' : '#E2E8F0'
 }
 
 function fmt(v: number): string {
@@ -106,8 +106,8 @@ const areaFillPath = computed(() => {
       <svg :viewBox="`0 0 ${SVG_W} ${SVG_H}`" class="w-full overflow-visible" aria-hidden="true">
         <defs>
           <linearGradient id="area-emerald-grad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" :stop-color="dark ? '#A7F3D0' : '#10B981'" :stop-opacity="dark ? 0.12 : 0.18" />
-            <stop offset="100%" :stop-color="dark ? '#A7F3D0' : '#10B981'" stop-opacity="0" />
+            <stop offset="0%" :stop-color="dark ? '#A3F752' : '#A3F752'" :stop-opacity="dark ? 0.16 : 0.28" />
+            <stop offset="100%" :stop-color="dark ? '#A3F752' : '#A3F752'" stop-opacity="0" />
           </linearGradient>
         </defs>
 
@@ -126,7 +126,7 @@ const areaFillPath = computed(() => {
         <path
           :d="areaLinePath"
           fill="none"
-          :stroke="dark ? '#D4D4D8' : '#047857'"
+          :stroke="dark ? '#D4D4D8' : '#111111'"
           stroke-width="2"
           stroke-linecap="round"
         />
@@ -139,7 +139,7 @@ const areaFillPath = computed(() => {
             :x2="pt.x"
             :y1="pt.y + 5"
             :y2="SVG_H - 2"
-            :stroke="dark ? 'rgba(255,255,255,0.16)' : 'rgba(4,120,87,0.18)'"
+            :stroke="dark ? 'rgba(255,255,255,0.16)' : 'rgba(17,17,17,0.18)'"
             stroke-width="1"
           />
 
@@ -147,7 +147,7 @@ const areaFillPath = computed(() => {
             :cx="pt.x"
             :cy="pt.y"
             :r="selected === i ? 3.8 : 2.5"
-            :fill="selected === i ? (dark ? '#FFFFFF' : '#18181B') : (pt.value < 0 ? '#FB923C' : (dark ? '#A1A1AA' : '#047857'))"
+            :fill="selected === i ? (dark ? '#A3F752' : '#111111') : (pt.value < 0 ? '#FB923C' : (dark ? '#A1A1AA' : '#111111'))"
           />
 
           <text

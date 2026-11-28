@@ -186,7 +186,7 @@ const TYPE_LABEL = { REGULER_H1: 'Reguler H-1', DARURAT_HARI_H: 'Darurat Hari-H'
               </button>
               <button
                 type="button"
-                class="ds-tap inline-flex h-8 items-center gap-1 rounded-full bg-emerald-deep px-3.5 text-[11px] font-semibold text-white"
+                class="ds-tap inline-flex h-8 items-center gap-1 rounded-full bg-[#A3F752] px-3.5 text-[11px] font-semibold text-[#111111]"
                 :disabled="busyId === l.id"
                 @click="review(l.id, 'APPROVE')"
               >
@@ -248,7 +248,7 @@ const TYPE_LABEL = { REGULER_H1: 'Reguler H-1', DARURAT_HARI_H: 'Darurat Hari-H'
             </div>
             <span
               class="shrink-0 text-[11px] font-semibold"
-              :style="i.isCounseled ? 'color:#047857' : 'color:#5B6472'"
+              :style="i.isCounseled ? 'color:#111111' : 'color:#5B6472'"
             >{{ i.isCounseled ? 'Sudah dibina' : 'Belum dibina' }}</span>
           </div>
           <p class="mt-1.5 text-caption text-text-primary leading-relaxed">{{ i.chronology }}</p>
@@ -355,7 +355,7 @@ const TYPE_LABEL = { REGULER_H1: 'Reguler H-1', DARURAT_HARI_H: 'Darurat Hari-H'
 
         <label class="flex items-center justify-between gap-3 rounded-2xl bg-canvas px-4 py-3">
           <span class="text-caption font-semibold text-text-primary">Sudah dibina / diingatkan pengurus</span>
-          <input v-model="incident.isCounseled" type="checkbox" class="h-5 w-5 accent-[#10B981]">
+          <input v-model="incident.isCounseled" type="checkbox" class="h-5 w-5 accent-[#A3F752]">
         </label>
 
         <button type="submit" class="ds-btn-dark ds-tap w-full" :disabled="incidentBusy || !incident.userId">

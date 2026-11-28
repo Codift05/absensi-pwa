@@ -289,7 +289,7 @@ function onVisible() {
             <svg width="42" height="20" viewBox="0 0 46 22" fill="none" class="shrink-0" aria-hidden="true">
               <path d="M2 18C9 18 11 7 18 7C25 7 26 16 32 16C38 16 39 4 44 4" stroke="#94A3B8" stroke-width="1.6" stroke-linecap="round" />
               <circle cx="18" cy="7" r="2.2" fill="#18181B" />
-              <circle cx="44" cy="4" r="2.5" fill="#047857" />
+              <circle cx="44" cy="4" r="2.5" fill="#A3F752" />
             </svg>
           </div>
         </NuxtLink>

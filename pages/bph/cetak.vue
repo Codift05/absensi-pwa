@@ -15,7 +15,7 @@ function cetak() {
   if (import.meta.client) window.print()
 }
 
-const STATUS_COLOR: Record<string, string> = { HIJAU: '#047857', KUNING: '#B45309', MERAH: '#C2410C' }
+const STATUS_COLOR: Record<string, string> = { HIJAU: '#111111', KUNING: '#B45309', MERAH: '#C2410C' }
 </script>
 
 <template>
@@ -42,7 +42,7 @@ const STATUS_COLOR: Record<string, string> = { HIJAU: '#047857', KUNING: '#B4530
     <!-- Area gulir penuh agar seluruh laporan bisa dilihat dari atas sampai tanda tangan -->
     <div class="print-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-none px-3 py-4 pb-safe sm:px-5 sm:py-6">
       <article v-if="r" class="sheet mx-auto max-w-[820px] overflow-x-auto rounded-[20px] bg-white px-4 py-6 text-[#111827] sm:px-10 sm:py-10">
-      <header class="mb-6 border-b-2 border-[#10B981] pb-4 text-center">
+      <header class="mb-6 border-b-2 border-[#A3F752] pb-4 text-center">
         <h1 class="text-[20px] font-extrabold uppercase tracking-wide">{{ r.identity.judul }}</h1>
         <p class="mt-1 text-[13px] font-semibold">{{ r.identity.paguyuban }}</p>
         <p class="text-[12px] text-[#6B7280]">{{ r.identity.universitas }} · Periode {{ r.identity.periode }}</p>
@@ -206,7 +206,7 @@ const STATUS_COLOR: Record<string, string> = { HIJAU: '#047857', KUNING: '#B4530
   margin: 20px 0 8px;
   font-size: 13px;
   font-weight: 700;
-  color: #047857;
+  color: #111111;
 }
 
 .rep-table {
@@ -224,8 +224,8 @@ const STATUS_COLOR: Record<string, string> = { HIJAU: '#047857', KUNING: '#B4530
 }
 
 .rep-table thead th {
-  background: #10B981;
-  color: #fff;
+  background: #A3F752;
+  color: #111111;
   font-weight: 700;
   text-align: center;
 }

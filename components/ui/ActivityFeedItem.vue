@@ -41,8 +41,14 @@ const dayNum = computed(() => props.dateLabel.trim().split(/\s+/)[0] ?? '-')
       </p>
 
       <p class="mt-1 flex flex-wrap items-center gap-x-1.5 text-caption">
-        <span class="font-semibold" :style="{ color: att.fg }">
-          {{ att.label }}<template v-if="status === 'HADIR' && clock"> · {{ clock }}</template>
+        <span
+          v-if="status === 'HADIR'"
+          class="inline-flex items-center gap-1 rounded-full bg-[#A3F752] px-2 py-0.5 text-[11px] font-bold text-[#111111]"
+        >
+          {{ att.label }}<template v-if="clock"> · {{ clock }}</template>
+        </span>
+        <span v-else class="font-semibold" :style="{ color: att.fg }">
+          {{ att.label }}
         </span>
 
         <span v-if="late" class="font-medium text-amber-ink">
@@ -53,20 +59,23 @@ const dayNum = computed(() => props.dateLabel.trim().split(/\s+/)[0] ?? '-')
           · Tidak tuntas (50%)
         </span>
 
-        <span v-if="emergencyExempt" class="font-medium text-emerald-deep">
+        <span v-if="emergencyExempt" class="font-medium text-[#111111]">
           · Darurat 1×24 jam
         </span>
       </p>
     </div>
 
-    <p class="ds-figure shrink-0 pt-0.5">
+    <p
+      class="ds-figure shrink-0 pt-0.5"
+      :class="positive ? 'rounded-full bg-[#A3F752] px-2.5 py-1 text-[#111111]' : ''"
+    >
       <span
         class="ds-value text-body font-bold"
-        :style="{ color: positive ? '#047857' : points < 0 ? '#C2410C' : '#5B6472' }"
+        :style="{ color: positive ? '#111111' : points < 0 ? '#C2410C' : '#5B6472' }"
       >
         {{ fmtPointsSigned(points) }}
       </span>
-      <span class="ds-unit">pt</span>
+      <span class="ds-unit" :class="positive ? '!text-[#111111]/75' : ''">pt</span>
     </p>
   </article>
 </template>

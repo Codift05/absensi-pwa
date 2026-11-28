@@ -18,7 +18,7 @@ const props = withDefaults(defineProps<{
   tint?: string
   fg?: string
   to?: string
-}>(), { tint: '#D1FAE5', fg: '#047857' })
+}>(), { tint: '#A3F752', fg: '#111111' })
 
 /** Satuan berupa tanda (%, °) menempel pada angka; satuan berupa kata diberi jarak. */
 const tightUnit = computed(() => !!props.unit && !/^[A-Za-z/]/.test(props.unit.trim()))

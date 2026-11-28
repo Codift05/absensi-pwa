@@ -35,7 +35,7 @@ watch(() => form.eventId, () => {
 
 const STATUS_UI = {
   PENDING: { fg: '#B45309', label: 'Menunggu Verifikasi' },
-  APPROVED: { fg: '#047857', label: 'Disetujui' },
+  APPROVED: { fg: '#111111', label: 'Disetujui' },
   REJECTED: { fg: '#C2410C', label: 'Ditolak' },
 } as const
 

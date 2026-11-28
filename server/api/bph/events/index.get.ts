@@ -1,4 +1,4 @@
-import { desc, ilike, or, sql, and } from 'drizzle-orm'
+import { desc, ilike, or, sql, and, inArray } from 'drizzle-orm'
 import { useDb, schema } from '~~/server/database'
 import { requireBph } from '~~/server/utils/auth'
 import { CATEGORY_MATRIX } from '~~/server/utils/points'
@@ -39,9 +39,6 @@ export default defineEventHandler(async (event) => {
     location: schema.events.location,
     authMode: schema.events.authMode,
     status: schema.events.status,
-    hadir: sql<number>`(SELECT COUNT(*)::int FROM attendances a WHERE a.event_id = ${schema.events.id} AND a.status = 'HADIR')`,
-    izin: sql<number>`(SELECT COUNT(*)::int FROM attendances a WHERE a.event_id = ${schema.events.id} AND a.status = 'IZIN')`,
-    alfa: sql<number>`(SELECT COUNT(*)::int FROM attendances a WHERE a.event_id = ${schema.events.id} AND a.status = 'ALFA')`,
   })
     .from(schema.events)
     .where(where)
@@ -49,14 +46,38 @@ export default defineEventHandler(async (event) => {
     .limit(PAGE_SIZE)
     .offset((page - 1) * PAGE_SIZE)
 
+  const countMap = new Map<string, { hadir: number; izin: number; alfa: number }>()
+  if (rows.length) {
+    const counts = await db
+      .select({
+        eventId: schema.attendances.eventId,
+        hadir: sql<number>`COUNT(*) FILTER (WHERE ${schema.attendances.status} = 'HADIR')::int`,
+        izin: sql<number>`COUNT(*) FILTER (WHERE ${schema.attendances.status} = 'IZIN')::int`,
+        alfa: sql<number>`COUNT(*) FILTER (WHERE ${schema.attendances.status} = 'ALFA')::int`,
+      })
+      .from(schema.attendances)
+      .where(inArray(schema.attendances.eventId, rows.map(r => r.id)))
+      .groupBy(schema.attendances.eventId)
+
+    for (const c of counts) {
+      countMap.set(c.eventId, { hadir: Number(c.hadir), izin: Number(c.izin), alfa: Number(c.alfa) })
+    }
+  }
+
   return {
-    items: rows.map(r => ({
-      ...r,
-      startTime: r.startTime.slice(0, 5),
-      endTime: r.endTime?.slice(0, 5) ?? null,
-      dateLabel: formatDateShort(r.eventDate),
-      categoryLabel: CATEGORY_MATRIX[r.category]?.short ?? r.category,
-    })),
+    items: rows.map((r) => {
+      const c = countMap.get(r.id) ?? { hadir: 0, izin: 0, alfa: 0 }
+      return {
+        ...r,
+        hadir: c.hadir,
+        izin: c.izin,
+        alfa: c.alfa,
+        startTime: r.startTime.slice(0, 5),
+        endTime: r.endTime?.slice(0, 5) ?? null,
+        dateLabel: formatDateShort(r.eventDate),
+        categoryLabel: CATEGORY_MATRIX[r.category]?.short ?? r.category,
+      }
+    }),
     page,
     pageSize: PAGE_SIZE,
     total,

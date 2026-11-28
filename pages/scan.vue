@@ -199,7 +199,7 @@ function reset() {
               <p class="text-caption text-text-muted">Status waktu</p>
               <p
                 class="text-h2 font-semibold"
-                :style="{ color: result.lateMinutes <= 30 ? '#047857' : '#B45309' }"
+                :style="{ color: result.lateMinutes <= 30 ? '#111111' : '#B45309' }"
               >
                 {{ result.lateMinutes <= 30 ? 'Tepat Waktu' : result.tierLabel }}
               </p>

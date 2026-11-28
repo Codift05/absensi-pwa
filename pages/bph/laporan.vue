@@ -33,7 +33,10 @@ function download(format: string) {
 }
 
 const STATUS_COLOR: Record<string, string> = {
-  HIJAU: '#047857', KUNING: '#B45309', MERAH: '#C2410C',
+  HIJAU: '#111111', KUNING: '#B45309', MERAH: '#C2410C',
+}
+const BAR_COLOR: Record<string, string> = {
+  HIJAU: '#A3F752', KUNING: '#B45309', MERAH: '#C2410C',
 }
 
 const num = (v: number | string) => (typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.')) || 0)
@@ -71,7 +74,7 @@ const rankedAppendix = computed(() => {
       <p class="mt-1 text-caption text-white/70">
         {{ report.identity.paguyuban }} · {{ report.identity.universitas }}
       </p>
-      <p class="mt-2 inline-flex items-center gap-1.5 text-caption font-medium text-[#34D399]">
+      <p class="mt-2 inline-flex items-center gap-1.5 text-caption font-medium text-[#A3F752]">
         <BadgeCheck :size="13" :stroke-width="2.2" aria-hidden="true" />
         Data diambil langsung dari catatan presensi.
       </p>
@@ -115,9 +118,11 @@ const rankedAppendix = computed(() => {
       </button>
 
       <button type="button" class="ds-tap flex w-full items-center gap-3.5 px-4 py-3 text-left" @click="$router.push('/bph/cetak')">
-        <Printer :size="18" :stroke-width="1.9" class="shrink-0 text-emerald-deep" aria-hidden="true" />
+        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#A3F752] text-[#111111]">
+          <Printer :size="16" :stroke-width="2" aria-hidden="true" />
+        </span>
         <span class="min-w-0 flex-1">
-          <span class="block text-body font-semibold text-emerald-deep">Pratinjau Cetak / PDF</span>
+          <span class="block text-body font-semibold text-[#111111]">Pratinjau Cetak / PDF</span>
           <span class="block text-caption text-text-muted">Tata letak siap cetak A4</span>
         </span>
       </button>
@@ -128,13 +133,16 @@ const rankedAppendix = computed(() => {
       <h3 class="mb-3 text-h2 font-semibold text-text-primary">Rekap Status Keaktifan</h3>
       <div class="space-y-2.5">
         <div v-for="c in report.classification" :key="c.status" class="flex items-center gap-3">
-          <span class="w-16 shrink-0 text-caption font-bold" :style="{ color: STATUS_COLOR[c.status] }">
-            {{ c.status }}
+          <span class="w-16 shrink-0">
+            <span
+              class="inline-block rounded-full px-2 py-0.5 text-[11px] font-bold"
+              :style="c.status === 'HIJAU' ? { backgroundColor: '#A3F752', color: '#111111' } : { color: STATUS_COLOR[c.status] }"
+            >{{ c.status }}</span>
           </span>
           <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-canvas">
             <div
               class="h-full rounded-full transition-all duration-500"
-              :style="{ width: `${c.persenDariTotal}%`, backgroundColor: STATUS_COLOR[c.status] }"
+              :style="{ width: `${c.persenDariTotal}%`, backgroundColor: BAR_COLOR[c.status] }"
             />
           </div>
           <span class="w-20 shrink-0 text-right text-caption text-text-muted tabular-nums">
@@ -178,8 +186,8 @@ const rankedAppendix = computed(() => {
           class="flex items-center gap-3 px-4 py-2.5"
         >
           <span
-            class="w-6 shrink-0 text-center text-caption tabular-nums"
-            :class="idx < 3 ? 'font-extrabold text-emerald-deep' : 'font-medium text-text-muted'"
+            class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-caption tabular-nums"
+            :class="idx < 3 ? 'bg-[#A3F752] font-extrabold text-[#111111]' : 'font-medium text-text-muted'"
           >{{ idx + 1 }}</span>
 
           <span class="min-w-0 flex-1">

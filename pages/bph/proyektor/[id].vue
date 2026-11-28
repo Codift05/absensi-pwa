@@ -269,11 +269,11 @@ function onFs() { isFullscreen.value = !!document.fullscreenElement }
                   v-for="e in entries"
                   :key="e.id"
                   class="flex items-center gap-3 py-2.5 transition-colors duration-700"
-                  :style="flashId === e.id ? 'background:#ECFDF5' : ''"
+                  :style="flashId === e.id ? 'background:#F4FEE2' : ''"
                 >
                   <CheckCircle2
                     :size="17" :stroke-width="2"
-                    :style="{ color: e.onTime ? '#047857' : '#B45309' }"
+                    :style="{ color: e.onTime ? '#111111' : '#B45309' }"
                     class="shrink-0"
                   />
                   <span class="min-w-0 flex-1">
@@ -281,8 +281,8 @@ function onFs() { isFullscreen.value = !!document.fullscreenElement }
                     <span class="block text-[11px] text-text-muted">{{ e.noReg }} · {{ e.clock }} WITA</span>
                   </span>
                   <span
-                    class="shrink-0 text-[11px] font-semibold"
-                    :style="e.onTime ? 'color:#047857' : 'color:#B45309'"
+                    class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                    :style="e.onTime ? 'background:#A3F752;color:#111111' : 'color:#B45309'"
                   >{{ e.onTime ? 'Tepat' : `+${e.lateMinutes}m` }}</span>
                 </div>
               </TransitionGroup>

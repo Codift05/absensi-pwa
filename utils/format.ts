@@ -3,13 +3,13 @@
 export type ActivityStatus = 'HIJAU' | 'KUNING' | 'MERAH'
 
 export const STATUS_STYLE: Record<ActivityStatus, { bg: string; fg: string; label: string }> = {
-  HIJAU: { bg: '#D1FAE5', fg: '#047857', label: 'HIJAU' },
+  HIJAU: { bg: '#A3F752', fg: '#111111', label: 'HIJAU' },
   KUNING: { bg: '#FEF3C7', fg: '#B45309', label: 'KUNING' },
   MERAH: { bg: '#FFEDD5', fg: '#C2410C', label: 'MERAH' },
 }
 
 export const ATT_STYLE: Record<string, { bg: string; fg: string; label: string }> = {
-  HADIR: { bg: '#D1FAE5', fg: '#047857', label: 'Hadir' },
+  HADIR: { bg: '#A3F752', fg: '#111111', label: 'Hadir' },
   IZIN: { bg: '#E0E7FF', fg: '#4338CA', label: 'Izin' },
   ALFA: { bg: '#FFEDD5', fg: '#C2410C', label: 'Alfa' },
 }

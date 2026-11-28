@@ -27,7 +27,7 @@ const quarterOptions = computed(() =>
 )
 
 const STATUS_CARDS = [
-  { key: 'HIJAU', label: 'HIJAU', desc: '≥ 70%', bg: '#D1FAE5', fg: '#047857' },
+  { key: 'HIJAU', label: 'HIJAU', desc: '≥ 70%', bg: '#A3F752', fg: '#111111' },
   { key: 'KUNING', label: 'KUNING', desc: '40–69,9%', bg: '#FEF3C7', fg: '#B45309' },
   { key: 'MERAH', label: 'MERAH', desc: '< 40%', bg: '#FFEDD5', fg: '#C2410C' },
 ] as const
@@ -75,8 +75,13 @@ const STATUS_CARDS = [
           <p class="text-[26px] font-extrabold leading-none tabular-nums" :style="{ color: s.fg }">
             {{ cls?.[s.key] ?? 0 }}
           </p>
-          <p class="mt-1.5 text-caption font-semibold text-text-primary">{{ s.label }}</p>
-          <p class="text-[11px] text-text-muted">{{ s.desc }}</p>
+          <p class="mt-1.5">
+            <span
+              class="inline-block rounded-full px-2 py-0.5 text-[11px] font-bold"
+              :style="s.key === 'HIJAU' ? { backgroundColor: '#A3F752', color: '#111111' } : { color: '#111827' }"
+            >{{ s.label }}</span>
+          </p>
+          <p class="mt-0.5 text-[11px] text-text-muted">{{ s.desc }}</p>
         </div>
       </div>
 

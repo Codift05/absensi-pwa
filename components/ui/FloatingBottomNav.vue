@@ -129,7 +129,7 @@ const activeIndex = computed(() => {
             <span
               aria-hidden="true"
               class="h-1 w-1 rounded-full transition-opacity duration-200"
-              :class="isActive(tab.to) ? 'bg-emerald-deep opacity-100' : 'opacity-0'"
+              :class="isActive(tab.to) ? 'bg-[#A3F752] opacity-100' : 'opacity-0'"
             />
           </NuxtLink>
 
@@ -158,7 +158,7 @@ const activeIndex = computed(() => {
             <span
               aria-hidden="true"
               class="h-1 w-1 rounded-full transition-opacity duration-200"
-              :class="isActive(tab.to) ? 'bg-emerald-deep opacity-100' : 'opacity-0'"
+              :class="isActive(tab.to) ? 'bg-[#A3F752] opacity-100' : 'opacity-0'"
             />
           </NuxtLink>
         </template>
@@ -186,7 +186,7 @@ const activeIndex = computed(() => {
             <span
               aria-hidden="true"
               class="h-1 w-1 rounded-full transition-opacity duration-200"
-              :class="isActive(tab.to) ? 'bg-emerald-deep opacity-100' : 'opacity-0'"
+              :class="isActive(tab.to) ? 'bg-[#A3F752] opacity-100' : 'opacity-0'"
             />
           </NuxtLink>
         </template>

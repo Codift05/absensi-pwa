@@ -4,7 +4,7 @@ import { CheckCircle2, XCircle, Info } from 'lucide-vue-next'
 const { items, dismiss } = useToast()
 
 const TONE = {
-  success: { bg: '#D1FAE5', fg: '#047857', icon: CheckCircle2 },
+  success: { bg: '#A3F752', fg: '#111111', icon: CheckCircle2 },
   error: { bg: '#FFEDD5', fg: '#C2410C', icon: XCircle },
   info: { bg: '#18181B', fg: '#FFFFFF', icon: Info },
 } as const

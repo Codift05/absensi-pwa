@@ -62,7 +62,7 @@ const MEMBER = { PENGURUS: 'Pengurus', MAGANG: 'Magang' }
           <p class="mt-0.5 text-caption text-white/70 truncate">
             {{ GROUP[user?.studyGroup ?? 'REGULER'] }} · {{ MEMBER[user?.memberStatus ?? 'PENGURUS'] }}
           </p>
-          <p v-if="recap" class="mt-1 text-caption font-semibold text-[#34D399]">
+          <p v-if="recap" class="mt-1 text-caption font-semibold text-[#A3F752]">
             Status Keaktifan: {{ statusText }}
           </p>
         </div>
