@@ -99,15 +99,39 @@ const percent = computed(() =>
   counts.value.totalActive ? Math.round((counts.value.hadir / counts.value.totalActive) * 100) : 0,
 )
 
+/* Polling hanya berjalan selama layar ini benar-benar dilihat. Saat panitia
+   berpindah tab, pengambilan data berhenti dan dilanjutkan lagi begitu
+   kembali, dengan satu penyegaran langsung agar tidak ada jeda. Ini memangkas
+   pemanggilan fungsi serverless yang sia-sia (kuota Vercel) sekaligus
+   menghemat baterai laptop panitia. */
+function startPolling() {
+  if (poll) return
+  poll = setInterval(fetchLive, 5000)
+}
+function stopPolling() {
+  if (poll) clearInterval(poll)
+  poll = undefined
+}
+function onVisibility() {
+  if (document.visibilityState === 'visible') {
+    fetchLive()
+    startPolling()
+  } else {
+    stopPolling()
+  }
+}
+
 onMounted(() => {
   start()
   fetchLive()
-  poll = setInterval(fetchLive, 5000)
+  startPolling()
   document.addEventListener('fullscreenchange', onFs)
+  document.addEventListener('visibilitychange', onVisibility)
 })
 onUnmounted(() => {
-  if (poll) clearInterval(poll)
+  stopPolling()
   document.removeEventListener('fullscreenchange', onFs)
+  document.removeEventListener('visibilitychange', onVisibility)
 })
 function onFs() { isFullscreen.value = !!document.fullscreenElement }
 </script>
