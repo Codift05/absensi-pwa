@@ -1,13 +1,67 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#10B981"/>
-  <g transform="translate(256 262) scale(0.68) translate(-256 -256)">
-    <path d="M256 118 L404 230 H108 L256 118Z" fill="#FDE68A"/>
-    <path d="M256 118 L404 230 H256 V118Z" fill="#FBBF24"/>
-    <rect x="96" y="230" width="320" height="30" rx="15" fill="#F59E0B"/>
-    <rect x="124" y="260" width="30" height="110" rx="15" fill="#FFFFFF" opacity="0.95"/>
-    <rect x="358" y="260" width="30" height="110" rx="15" fill="#FFFFFF" opacity="0.95"/>
-    <rect x="104" y="356" width="304" height="34" rx="17" fill="#FFFFFF"/>
-    <circle cx="256" cy="300" r="44" fill="#D1FAE5"/>
-    <path d="M234 300 l16 17 l30 -34" stroke="#047857" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Absen PSKSE">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14C98E"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <clipPath id="full">
+      <rect width="512" height="512"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#full)">
+    <rect width="512" height="512" fill="url(#bg)"/>
+
+    <!-- Tiga garis energi di atas kepala -->
+    <g stroke="#1E2022" stroke-linecap="round" fill="none">
+      <path d="M126 174 L162 204" stroke-width="18"/>
+      <path d="M196 102 L214 162" stroke-width="22"/>
+      <path d="M294 82 L288 140" stroke-width="20"/>
+    </g>
+
+    <!-- Maskot bulat mengintip & melambai -->
+    <path
+      d="M 136 534
+         C 122 478, 118 424, 92 384
+         C 58 332, 62 272, 108 256
+         C 146 244, 178 272, 186 294
+         C 214 214, 294 168, 386 176
+         C 452 182, 502 206, 534 232
+         L 534 534 Z"
+      fill="#FFFFFF"
+      stroke="#1E2022"
+      stroke-width="22"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+
+    <!-- Aksen hati emas hangat di tangan yang melambai -->
+    <g transform="translate(120 322) rotate(-22)">
+      <path
+        d="M 0 12 C -16 -2, -22 -14, -12 -22 C -4 -28, 4 -18, 0 -10 C -4 -18, 4 -28, 12 -22 C 22 -14, 16 -2, 0 12 Z"
+        fill="#FBBF24"
+      />
+    </g>
+
+    <!-- Mata kiri (pil miring ekspresif) -->
+    <rect
+      x="248"
+      y="302"
+      width="32"
+      height="66"
+      rx="16"
+      fill="#1E2022"
+      transform="rotate(-20 264 335)"
+    />
+
+    <!-- Mata kanan (kedipan ceria) -->
+    <path
+      d="M 382 268 L 344 306 L 392 324"
+      fill="none"
+      stroke="#1E2022"
+      stroke-width="22"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
   </g>
 </svg>
