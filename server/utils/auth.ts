@@ -40,8 +40,29 @@ export interface SessionPayload {
   role: 'BESWAN' | 'BPH'
 }
 
+/** Nilai cadangan untuk pengembangan. Tertulis di repositori, jadi publik. */
+const DEV_FALLBACK_SECRET = 'dev-only-secret-ganti-di-production'
+
 function secretKey(): Uint8Array {
   const s = process.env.JWT_SECRET || useRuntimeConfig().jwtSecret
+
+  /**
+   * Tolak melayani bila di produksi masih memakai nilai cadangan.
+   *
+   * Nilai itu terbaca siapa saja di repositori publik, sehingga siapa pun
+   * dapat menandatangani cookie sesi sendiri dan masuk sebagai BPH mana pun.
+   * Lebih baik aplikasi berhenti dengan pesan jelas daripada diam-diam
+   * menerima sesi palsu.
+   */
+  if (!import.meta.dev && (!s || s === DEV_FALLBACK_SECRET)) {
+    throw createError({
+      statusCode: 500,
+      statusMessage:
+        'JWT_SECRET belum diatur di lingkungan produksi. Isi variabel tersebut '
+        + 'pada Environment Variables Vercel, lalu deploy ulang.',
+    })
+  }
+
   return new TextEncoder().encode(s)
 }
 
