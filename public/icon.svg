@@ -14,80 +14,91 @@
 
     <!-- Tiga garis energi di atas kepala -->
     <g stroke="#1E2022" stroke-linecap="round" fill="none">
-      <path d="M108 168 L142 198" stroke-width="18"/>
-      <path d="M186 92 L204 150" stroke-width="22"/>
-      <path d="M290 74 L284 130" stroke-width="20"/>
+      <path d="M236 106 L252 146" stroke-width="18"/>
+      <path d="M312 76 L312 124" stroke-width="20"/>
+      <path d="M388 94 L370 138" stroke-width="18"/>
     </g>
 
-    <!-- Karakter Burung KSE mengintip & melambai dengan sayap -->
+    <!-- Sayap kiri mengembang ke atas (siluet merpati KSE) -->
     <path
-      d="M 150 534
-         C 142 482, 134 436, 102 396
-         C 60 344, 52 282, 88 256
-         C 110 240, 136 246, 152 260
-         C 150 242, 168 228, 190 238
-         C 202 244, 210 258, 212 272
-         C 238 200, 306 164, 386 170
-         C 394 144, 418 134, 434 150
-         C 444 160, 442 174, 436 184
-         C 482 198, 514 222, 534 246
-         L 534 534 Z"
-      fill="#FCD34D"
+      d="M 244 434
+         C 172 424, 108 386, 82 332
+         C 70 308, 84 282, 110 286
+         C 78 260, 68 222, 92 200
+         C 112 182, 148 196, 174 226
+         C 152 182, 158 142, 186 132
+         C 218 122, 248 174, 266 248
+         L 278 424 Z"
+      fill="#FBBF24"
       stroke="#1E2022"
-      stroke-width="22"
+      stroke-width="20"
       stroke-linecap="round"
       stroke-linejoin="round"
     />
 
-    <!-- Perut putih lembut burung -->
-    <path
-      d="M 226 534
-         C 226 456, 286 410, 376 412
-         C 454 414, 512 454, 534 510
-         L 534 534 Z"
-      fill="#FFFBEB"
-    />
+    <!-- Garis bulu sayap -->
+    <g stroke="#1E2022" stroke-width="14" stroke-linecap="round" fill="none">
+      <path d="M138 232 C172 258, 198 288, 214 316"/>
+      <path d="M130 302 C164 322, 190 342, 210 364"/>
+    </g>
 
-    <!-- Aksen garis bulu sayap bagian dalam -->
+    <!-- Paruh burung menunjuk ke kanan (jelas siluet burung) -->
     <path
-      d="M 158 344 C 174 366, 186 392, 188 418"
-      fill="none"
-      stroke="#1E2022"
-      stroke-width="16"
-      stroke-linecap="round"
-    />
-
-    <!-- Mata kiri (pil miring ekspresif) -->
-    <rect
-      x="246"
-      y="282"
-      width="30"
-      height="62"
-      rx="15"
-      fill="#1E2022"
-      transform="rotate(-16 261 313)"
-    />
-
-    <!-- Mata kanan (kedipan ceria) -->
-    <path
-      d="M 382 256 L 346 290 L 392 310"
-      fill="none"
-      stroke="#1E2022"
-      stroke-width="22"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    />
-
-    <!-- Paruh burung oranye-hangat yang imut -->
-    <path
-      d="M 284 352
-         C 284 334, 342 330, 346 350
-         C 348 366, 326 392, 310 392
-         C 294 392, 284 370, 284 352 Z"
+      d="M 412 276
+         C 452 272, 484 288, 486 308
+         C 488 324, 456 336, 408 326 Z"
       fill="#F97316"
       stroke="#1E2022"
       stroke-width="16"
       stroke-linejoin="round"
     />
+    <path
+      d="M 408 322
+         C 444 324, 462 336, 456 348
+         C 450 358, 424 358, 400 344 Z"
+      fill="#EA580C"
+      stroke="#1E2022"
+      stroke-width="14"
+      stroke-linejoin="round"
+    />
+
+    <!-- Badan & kepala burung bulat mengintip -->
+    <path
+      d="M 190 534
+         C 188 452, 200 378, 216 322
+         C 220 226, 268 172, 336 172
+         C 396 172, 434 218, 434 294
+         C 434 360, 444 446, 464 534 Z"
+      fill="#FCD34D"
+      stroke="#1E2022"
+      stroke-width="20"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+
+    <!-- Dada krem lembut -->
+    <path
+      d="M 244 534
+         C 246 444, 290 398, 344 398
+         C 396 398, 432 444, 440 534 Z"
+      fill="#FFFBEB"
+    />
+
+    <!-- Mata kiri (pil miring ekspresif + kilau) -->
+    <ellipse cx="288" cy="264" rx="17" ry="26" fill="#1E2022" transform="rotate(-10 288 264)"/>
+    <circle cx="282" cy="254" r="6" fill="#FFFFFF"/>
+
+    <!-- Mata kanan (kedipan ceria) -->
+    <path
+      d="M 382 240 L 348 266 L 386 286"
+      fill="none"
+      stroke="#1E2022"
+      stroke-width="19"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+
+    <!-- Pipi hangat -->
+    <ellipse cx="268" cy="312" rx="18" ry="11" fill="#F97316" opacity="0.35"/>
   </g>
 </svg>
