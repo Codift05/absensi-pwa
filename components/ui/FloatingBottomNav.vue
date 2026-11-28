@@ -55,13 +55,6 @@ const activeIndex = computed(() => {
     style="padding-bottom: max(4px, calc(env(safe-area-inset-bottom, 0px) - 28px))"
     aria-label="Navigasi utama"
   >
-    <!-- Layer background penuh sampai melewati bezel bawah agar tidak ada sekat warna -->
-    <div
-      aria-hidden="true"
-      class="pointer-events-none absolute inset-x-0 -top-4 -bottom-24"
-      style="background: linear-gradient(to bottom, rgba(234, 240, 236, 0) 0%, rgba(234, 240, 236, 0.5) 28%, rgba(234, 240, 236, 0.94) 52%, #EAF0EC 68%)"
-    />
-
     <!-- Dock navigasi matte solid tanpa efek cahaya / kaca -->
     <div class="pointer-events-auto relative">
       <div
