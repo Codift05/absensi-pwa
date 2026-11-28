@@ -1,104 +1,61 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Absen PSKSE">
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+    <linearGradient id="bg" x1="15%" y1="0%" x2="85%" y2="100%">
       <stop offset="0%" stop-color="#14C98E"/>
       <stop offset="100%" stop-color="#059669"/>
     </linearGradient>
-    <clipPath id="full">
-      <rect width="512" height="512"/>
+    <clipPath id="birdBody">
+      <path
+        d="M 256 154
+           C 308 154, 348 182, 362 224
+           C 392 214, 424 218, 434 234
+           C 442 246, 418 274, 384 286
+           C 378 344, 326 382, 256 382
+           C 186 382, 134 344, 128 286
+           C 94 274, 70 246, 78 234
+           C 88 218, 120 214, 150 224
+           C 164 182, 204 154, 256 154 Z"
+      />
     </clipPath>
   </defs>
 
-  <g clip-path="url(#full)">
-    <rect width="512" height="512" fill="url(#bg)"/>
+  <rect width="512" height="512" fill="url(#bg)"/>
 
-    <!-- Tiga garis energi di atas kepala -->
-    <g stroke="#1E2022" stroke-linecap="round" fill="none">
-      <path d="M236 106 L252 146" stroke-width="18"/>
-      <path d="M312 76 L312 124" stroke-width="20"/>
-      <path d="M388 94 L370 138" stroke-width="18"/>
+  <!-- Kilau bintang empat sudut di kanan atas -->
+  <path
+    d="M 392 94
+       C 396 122, 404 130, 432 134
+       C 404 138, 396 146, 392 174
+       C 388 146, 380 138, 352 134
+       C 380 130, 388 122, 392 94 Z"
+    fill="#FDE68A"
+  />
+
+  <!-- Badan burung putih bersih + bayangan lembut cel-shading -->
+  <g transform="rotate(-7 256 276)">
+    <g clip-path="url(#birdBody)">
+      <rect x="60" y="130" width="400" height="280" fill="#FFFFFF"/>
+      <path
+        d="M 150 374
+           C 248 378, 342 326, 366 220
+           L 450 230
+           L 430 410
+           L 140 410 Z"
+        fill="#D1FAE5"
+      />
     </g>
 
-    <!-- Sayap kiri mengembang ke atas (siluet merpati KSE) -->
+    <!-- Sepasang mata pil minimalis -->
+    <rect x="206" y="240" width="24" height="44" rx="12" fill="#18181B"/>
+    <rect x="256" y="240" width="24" height="44" rx="12" fill="#18181B"/>
+
+    <!-- Paruh burung emas-oranye kecil di tengah -->
     <path
-      d="M 244 434
-         C 172 424, 108 386, 82 332
-         C 70 308, 84 282, 110 286
-         C 78 260, 68 222, 92 200
-         C 112 182, 148 196, 174 226
-         C 152 182, 158 142, 186 132
-         C 218 122, 248 174, 266 248
-         L 278 424 Z"
-      fill="#FBBF24"
-      stroke="#1E2022"
-      stroke-width="20"
-      stroke-linecap="round"
-      stroke-linejoin="round"
+      d="M 230 294
+         C 230 284, 256 284, 256 294
+         C 256 304, 247 316, 243 316
+         C 239 316, 230 304, 230 294 Z"
+      fill="#F59E0B"
     />
-
-    <!-- Garis bulu sayap -->
-    <g stroke="#1E2022" stroke-width="14" stroke-linecap="round" fill="none">
-      <path d="M138 232 C172 258, 198 288, 214 316"/>
-      <path d="M130 302 C164 322, 190 342, 210 364"/>
-    </g>
-
-    <!-- Paruh burung menunjuk ke kanan (jelas siluet burung) -->
-    <path
-      d="M 412 276
-         C 452 272, 484 288, 486 308
-         C 488 324, 456 336, 408 326 Z"
-      fill="#F97316"
-      stroke="#1E2022"
-      stroke-width="16"
-      stroke-linejoin="round"
-    />
-    <path
-      d="M 408 322
-         C 444 324, 462 336, 456 348
-         C 450 358, 424 358, 400 344 Z"
-      fill="#EA580C"
-      stroke="#1E2022"
-      stroke-width="14"
-      stroke-linejoin="round"
-    />
-
-    <!-- Badan & kepala burung bulat mengintip -->
-    <path
-      d="M 190 534
-         C 188 452, 200 378, 216 322
-         C 220 226, 268 172, 336 172
-         C 396 172, 434 218, 434 294
-         C 434 360, 444 446, 464 534 Z"
-      fill="#FCD34D"
-      stroke="#1E2022"
-      stroke-width="20"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    />
-
-    <!-- Dada krem lembut -->
-    <path
-      d="M 244 534
-         C 246 444, 290 398, 344 398
-         C 396 398, 432 444, 440 534 Z"
-      fill="#FFFBEB"
-    />
-
-    <!-- Mata kiri (pil miring ekspresif + kilau) -->
-    <ellipse cx="288" cy="264" rx="17" ry="26" fill="#1E2022" transform="rotate(-10 288 264)"/>
-    <circle cx="282" cy="254" r="6" fill="#FFFFFF"/>
-
-    <!-- Mata kanan (kedipan ceria) -->
-    <path
-      d="M 382 240 L 348 266 L 386 286"
-      fill="none"
-      stroke="#1E2022"
-      stroke-width="19"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    />
-
-    <!-- Pipi hangat -->
-    <ellipse cx="268" cy="312" rx="18" ry="11" fill="#F97316" opacity="0.35"/>
   </g>
 </svg>
