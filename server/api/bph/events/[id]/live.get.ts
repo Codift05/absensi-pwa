@@ -16,41 +16,48 @@ export default defineEventHandler(async (event) => {
   const since = sinceRaw ? new Date(sinceRaw) : null
   const db = useDb()
 
-  const rows = await db.select({
-    id: schema.attendances.id,
-    checkedInAt: schema.attendances.checkedInAt,
-    lateMinutes: schema.attendances.lateMinutes,
-    pointsEarned: schema.attendances.pointsEarned,
-    method: schema.attendances.method,
-    fullName: schema.users.fullName,
-    noReg: schema.users.noReg,
-  })
-    .from(schema.attendances)
-    .innerJoin(schema.users, eq(schema.users.id, schema.attendances.userId))
-    .where(and(
-      eq(schema.attendances.eventId, id),
-      eq(schema.attendances.status, 'HADIR'),
-      since && !Number.isNaN(since.getTime())
-        ? gt(schema.attendances.checkedInAt, since)
-        : undefined,
-    ))
-    .orderBy(asc(schema.attendances.checkedInAt))
-    .limit(80)
+  /* Endpoint ini dipanggil setiap 5 detik selama presensi berlangsung, jadi
+     ia yang paling sering menyentuh database. Ketiga kuerinya tidak saling
+     bergantung, sehingga dijalankan serentak: satu perjalanan ke Neon,
+     bukan tiga. */
+  const [rows, countRows, activeRows] = await Promise.all([
+    db.select({
+      id: schema.attendances.id,
+      checkedInAt: schema.attendances.checkedInAt,
+      lateMinutes: schema.attendances.lateMinutes,
+      pointsEarned: schema.attendances.pointsEarned,
+      method: schema.attendances.method,
+      fullName: schema.users.fullName,
+      noReg: schema.users.noReg,
+    })
+      .from(schema.attendances)
+      .innerJoin(schema.users, eq(schema.users.id, schema.attendances.userId))
+      .where(and(
+        eq(schema.attendances.eventId, id),
+        eq(schema.attendances.status, 'HADIR'),
+        since && !Number.isNaN(since.getTime())
+          ? gt(schema.attendances.checkedInAt, since)
+          : undefined,
+      ))
+      .orderBy(asc(schema.attendances.checkedInAt))
+      .limit(80),
 
-  const [counts] = await db
-    .select({
+    db.select({
       hadir: sql<number>`COUNT(*) FILTER (WHERE ${schema.attendances.status} = 'HADIR')::int`,
       izin: sql<number>`COUNT(*) FILTER (WHERE ${schema.attendances.status} = 'IZIN')::int`,
       tepat: sql<number>`COUNT(*) FILTER (WHERE ${schema.attendances.status} = 'HADIR' AND ${schema.attendances.lateMinutes} <= 30)::int`,
       telat: sql<number>`COUNT(*) FILTER (WHERE ${schema.attendances.status} = 'HADIR' AND ${schema.attendances.lateMinutes} > 30)::int`,
     })
-    .from(schema.attendances)
-    .where(eq(schema.attendances.eventId, id))
+      .from(schema.attendances)
+      .where(eq(schema.attendances.eventId, id)),
 
-  const [{ totalActive }] = await db
-    .select({ totalActive: sql<number>`COUNT(*)::int` })
-    .from(schema.users)
-    .where(eq(schema.users.isActive, true))
+    db.select({ totalActive: sql<number>`COUNT(*)::int` })
+      .from(schema.users)
+      .where(eq(schema.users.isActive, true)),
+  ])
+
+  const counts = countRows[0]!
+  const totalActive = activeRows[0]!.totalActive
 
   return {
     now: new Date().toISOString(),

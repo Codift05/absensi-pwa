@@ -90,12 +90,17 @@ type RawRecap = {
  */
 export async function recapBeswan(period: PeriodFilter, userId?: string): Promise<BeswanRecap[]> {
   const db = useDb()
-  const totalEvents = await countClosedEvents(period)
 
   const dFrom = period.from
   const dTo = period.to
 
-  const rows = await db.execute<RawRecap>(sql`
+  /* Jumlah kegiatan dan rekap per beswan tidak saling bergantung, jadi
+     keduanya berangkat bersamaan. Di Neon satu perjalanan pulang-pergi
+     sekitar 40 ms, sehingga menggabungkan keduanya memangkas separuh
+     waktu tunggu endpoint ini. */
+  const [totalEvents, rows] = await Promise.all([
+    countClosedEvents(period),
+    db.execute<RawRecap>(sql`
     SELECT
       u.id            AS user_id,
       u.no_reg        AS no_reg,
@@ -141,7 +146,8 @@ export async function recapBeswan(period: PeriodFilter, userId?: string): Promis
     WHERE u.is_active = TRUE
       ${userId ? sql`AND u.id = ${userId}` : sql``}
     ORDER BY u.full_name ASC
-  `)
+  `),
+  ])
 
   return readRows<RawRecap>(rows).map((r) => {
     const hadir = Number(r.hadir)

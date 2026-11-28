@@ -15,10 +15,14 @@ export default defineEventHandler(async (event) => {
   const period = resolvePeriod(query.quarter as string | undefined)
   const db = useDb()
 
-  const [recap] = await recapBeswan(period, session.sub)
+  /* Rekap, agenda terbuka, agenda berikutnya, dan grafik tidak saling
+     bergantung. Satu-satunya yang menunggu adalah pencarian presensi pada
+     agenda terbuka, karena ia butuh daftar id-nya lebih dulu.
+     Hasilnya: 6 perjalanan berurutan ke Neon menjadi 2 gelombang. */
+  const [recapRows, openEvents, upcoming, chartRows] = await Promise.all([
+    recapBeswan(period, session.sub),
 
-  /* --- Agenda yang presensinya sedang dibuka --- */
-  const openEvents = await db.select({
+    db.select({
     id: schema.events.id,
     title: schema.events.title,
     category: schema.events.category,
@@ -29,10 +33,39 @@ export default defineEventHandler(async (event) => {
     location: schema.events.location,
     authMode: schema.events.authMode,
   })
-    .from(schema.events)
-    .where(eq(schema.events.status, 'OPEN'))
-    .orderBy(asc(schema.events.startTime))
-    .limit(3)
+      .from(schema.events)
+      .where(eq(schema.events.status, 'OPEN'))
+      .orderBy(asc(schema.events.startTime))
+      .limit(3),
+
+    db.select({
+      id: schema.events.id,
+      title: schema.events.title,
+      category: schema.events.category,
+      eventDate: schema.events.eventDate,
+      startTime: schema.events.startTime,
+      location: schema.events.location,
+    })
+      .from(schema.events)
+      .where(and(eq(schema.events.status, 'UPCOMING'), gte(schema.events.eventDate, todayWita())))
+      .orderBy(asc(schema.events.eventDate), asc(schema.events.startTime))
+      .limit(3),
+
+    db.execute(sql`
+      SELECT
+        to_char(e.event_date, 'YYYY-MM')                     AS bulan,
+        COALESCE(SUM(a.points_earned), 0)::numeric           AS poin,
+        COUNT(*) FILTER (WHERE a.status = 'HADIR')::int      AS hadir
+      FROM attendances a
+      JOIN events e ON e.id = a.event_id
+      WHERE a.user_id = ${session.sub} AND e.status = 'CLOSED'
+      GROUP BY 1
+      ORDER BY 1 DESC
+      LIMIT 6
+    `),
+  ])
+
+  const recap = recapRows[0]
 
   /* --- Presensi yang sudah tercatat pada agenda terbuka tsb --- */
   const openIds = openEvents.map(e => e.id)
@@ -62,35 +95,8 @@ export default defineEventHandler(async (event) => {
     }
   })
 
-  /* --- Agenda berikutnya (belum dibuka) --- */
-  const upcoming = await db.select({
-    id: schema.events.id,
-    title: schema.events.title,
-    category: schema.events.category,
-    eventDate: schema.events.eventDate,
-    startTime: schema.events.startTime,
-    location: schema.events.location,
-  })
-    .from(schema.events)
-    .where(and(eq(schema.events.status, 'UPCOMING'), gte(schema.events.eventDate, todayWita())))
-    .orderBy(asc(schema.events.eventDate), asc(schema.events.startTime))
-    .limit(3)
-
   /* --- Grafik batang membulat: poin per bulan (6 bulan terakhir) --- */
-  const chart = readRows<{ bulan: string; poin: string; hadir: number }>(
-    await db.execute(sql`
-      SELECT
-        to_char(e.event_date, 'YYYY-MM')                     AS bulan,
-        COALESCE(SUM(a.points_earned), 0)::numeric           AS poin,
-        COUNT(*) FILTER (WHERE a.status = 'HADIR')::int      AS hadir
-      FROM attendances a
-      JOIN events e ON e.id = a.event_id
-      WHERE a.user_id = ${session.sub} AND e.status = 'CLOSED'
-      GROUP BY 1
-      ORDER BY 1 DESC
-      LIMIT 6
-    `),
-  ).reverse().map(r => ({
+  const chart = readRows<{ bulan: string; poin: string; hadir: number }>(chartRows).reverse().map(r => ({
     bulan: r.bulan,
     label: monthShort(r.bulan),
     poin: Number(r.poin),
