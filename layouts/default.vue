@@ -13,10 +13,10 @@ const showNav = computed(() => route.path !== '/login')
 </script>
 
 <template>
-  <div class="flex h-dvh w-full items-start justify-center overflow-hidden">
+  <div class="fixed inset-0 flex w-full items-start justify-center overflow-hidden">
     <div
       class="relative flex w-full max-w-[430px] flex-col overflow-hidden bg-canvas
-             h-dvh sm:my-6 sm:h-[min(860px,calc(100dvh-3rem))]
+             h-full sm:my-6 sm:h-[min(860px,calc(100dvh-3rem))]
              sm:rounded-[36px] sm:shadow-[0_24px_60px_-20px_rgb(17_24_39_/_0.18)]"
     >
       <!-- Satu-satunya area yang menggulir; overscroll-none menahan rubber-band bounce di iOS PWA. -->
