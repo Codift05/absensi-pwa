@@ -95,13 +95,27 @@ export default defineEventHandler(async (event) => {
     }
   })
 
-  /* --- Grafik batang membulat: poin per bulan (6 bulan terakhir) --- */
-  const chart = readRows<{ bulan: string; poin: string; hadir: number }>(chartRows).reverse().map(r => ({
-    bulan: r.bulan,
-    label: monthShort(r.bulan),
-    poin: Number(r.poin),
-    hadir: Number(r.hadir),
-  }))
+  /* --- Grafik area: pastikan minimal 4 bulan berurutan agar kurva mulus --- */
+  const rawList = readRows<{ bulan: string; poin: string; hadir: number }>(chartRows)
+  const byMonth = new Map(rawList.map(r => [r.bulan, { poin: Number(r.poin), hadir: Number(r.hadir) }]))
+  const currentYm = todayWita().slice(0, 7)
+  const latestYm = rawList[0]?.bulan && rawList[0].bulan > currentYm ? rawList[0].bulan : currentYm
+  const [yStr, mStr] = latestYm.split('-')
+  const endY = Number(yStr)
+  const endM = Number(mStr)
+  const span = Math.max(4, Math.min(6, rawList.length))
+  const chart: { bulan: string; label: string; poin: number; hadir: number }[] = []
+  for (let offset = span - 1; offset >= 0; offset--) {
+    const d = new Date(Date.UTC(endY, endM - 1 - offset, 1))
+    const ym = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+    const hit = byMonth.get(ym)
+    chart.push({
+      bulan: ym,
+      label: monthShort(ym),
+      poin: hit?.poin ?? 0,
+      hadir: hit?.hadir ?? 0,
+    })
+  }
 
   return {
     period,

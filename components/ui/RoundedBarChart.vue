@@ -27,7 +27,8 @@ const tightUnit = computed(() => !!props.unit && !/^[A-Za-z]/.test(props.unit.tr
 
 watchEffect(() => {
   if (props.items.length && (selected.value < 0 || selected.value >= props.items.length)) {
-    selected.value = props.items.length - 1
+    const lastActive = [...props.items].reverse().findIndex(i => i.value !== 0)
+    selected.value = lastActive >= 0 ? props.items.length - 1 - lastActive : props.items.length - 1
   }
 })
 
