@@ -96,6 +96,19 @@ body {
   min-height: 100dvh;
 }
 
+.pwa-root {
+  height: var(--app-h, 100dvh);
+}
+
+@media (display-mode: standalone) and (max-width: 639px) {
+  html,
+  body,
+  .pwa-root {
+    height: var(--app-h, calc(100dvh + env(safe-area-inset-top, 0px)));
+    min-height: var(--app-h, calc(100dvh + env(safe-area-inset-top, 0px)));
+  }
+}
+
 /* --- Permukaan browser yang ikut membawa desain --- */
 ::selection {
   background-color: var(--color-tint);
