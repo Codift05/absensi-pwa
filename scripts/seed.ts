@@ -4,90 +4,23 @@ import { promisify } from 'node:util'
 import postgres from 'postgres'
 
 /* ===========================================================================
-   SEEDING DATA MASTER - Fase 1 Roadmap PRD
-   Mengisi 63 beswan aktif (Reguler + Koas/Profesi) beserta Nomor Registrasi
-   KSE, pengurus BPH, serta data kegiatan contoh agar dashboard langsung
-   dapat diuji coba.
+   DATA RESMI PSKSE UNSRAT PERIODE 2026–2027 (Triwulan I)
+   Sumber terverifikasi:
+   1. SK NO: 1/SK/KSEUNSRAT/X/2026 (Susunan Pengurus & Dewan Pembina)
+   2. Laporan Observasi & Rekomendasi Paguyuban KSE UNSRAT — Triwulan I 2026
+   3. Rekap Keaktifan Beswan KSE UNSRAT — Triwulan I 2026/2027
 
-   Jalankan:  npm run db:seed
+   Role BPH: khusus Ketua, Wakil Ketua, Sekretaris 1, Sekretaris 2, Bendahara.
+   Jalankan: npm run db:seed
    =========================================================================== */
 
 const scrypt = promisify(_scrypt) as (p: string, s: Buffer, k: number) => Promise<Buffer>
-
-const DEFAULT_PASSWORD = process.env.SEED_PASSWORD || 'SabuaKSE2025'
+const DEFAULT_PASSWORD = process.env.SEED_PASSWORD || 'kse2027'
 
 async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16)
   const key = await scrypt(password, salt, 64)
   return `scrypt$${salt.toString('hex')}$${key.toString('hex')}`
-}
-
-/* --------------------------------------------------------- Data beswan */
-
-const FIRST = [
-  'Gabriela', 'Kevin', 'Pricilia', 'Rivaldo', 'Jessica', 'Steven', 'Natalia', 'Christian',
-  'Angelina', 'Reynaldi', 'Michelle', 'Jonathan', 'Vanessa', 'Gregorius', 'Theresia', 'Alfredo',
-  'Beatrix', 'Daniel', 'Elisabeth', 'Fernando', 'Grace', 'Hendrik', 'Indah', 'Joshua',
-  'Kezia', 'Lukas', 'Maria', 'Nathan', 'Olivia', 'Patrick', 'Queenta', 'Ricardo',
-  'Sarah', 'Timotius', 'Ursula', 'Victor', 'Wulan', 'Yoel', 'Zefanya', 'Anastasia',
-  'Brian', 'Clarissa', 'Dennis', 'Eunike', 'Farrel', 'Gloria', 'Hizkia', 'Irene',
-  'Jeremy', 'Karina', 'Leonard', 'Marcella', 'Nikolas', 'Priska', 'Raphael', 'Stefani',
-  'Tirza', 'Umbu', 'Valen', 'Wilson', 'Yulita', 'Zacharia', 'Abigail',
-]
-
-const LAST = [
-  'Mamahit', 'Sumual', 'Lumintang', 'Pangemanan', 'Rumondor', 'Wenas', 'Tulung', 'Kaunang',
-  'Sondakh', 'Palar', 'Mangindaan', 'Wowor', 'Rondonuwu', 'Tangkudung', 'Kalalo', 'Mandey',
-  'Supit', 'Lengkong', 'Tampi', 'Tuwaidan', 'Runtuwene', 'Posumah', 'Walangitan', 'Kumaat',
-  'Sumendap', 'Rotinsulu', 'Maramis', 'Tampubolon', 'Sitanggang', 'Panjaitan', 'Simanjuntak',
-  'Nainggolan', 'Hutapea', 'Siregar', 'Harahap', 'Pakaya', 'Hulalata', 'Ibrahim', 'Mokodompit',
-  'Paputungan', 'Damopolii', 'Mamonto', 'Lahay', 'Gobel', 'Olii', 'Sahabu', 'Yunus',
-  'Abdullah', 'Rahman', 'Pratama', 'Wijaya', 'Santoso', 'Utami', 'Permata', 'Anggraini',
-  'Nugroho', 'Setiawan', 'Kurniawan', 'Hidayat', 'Saputra', 'Lestari', 'Maharani', 'Puspita',
-]
-
-const FACULTIES = [
-  'Fakultas Kedokteran', 'Fakultas Teknik', 'Fakultas Ekonomi dan Bisnis',
-  'Fakultas Hukum', 'Fakultas Ilmu Sosial dan Politik', 'Fakultas Pertanian',
-  'Fakultas MIPA', 'Fakultas Perikanan dan Ilmu Kelautan', 'Fakultas Kesehatan Masyarakat',
-  'Fakultas Ilmu Budaya', 'Fakultas Peternakan',
-]
-
-const BPH_POSITIONS = [
-  'Ketua Paguyuban', 'Wakil Ketua Paguyuban', 'Sekretaris', 'Bendahara',
-  'Koordinator Divisi Pelaporan',
-]
-
-/* Matriks poin Pasal 13 */
-const CATS = [
-  { code: 'YAYASAN_CAMP', base: 25, alfa: -15 },
-  { code: 'YAYASAN_REG', base: 20, alfa: -15 },
-  { code: 'PAGUYUBAN_OFF', base: 15, alfa: -10 },
-  { code: 'PAGUYUBAN_ON', base: 10, alfa: -10 },
-  { code: 'RAPAT_OFF', base: 10, alfa: -10 },
-  { code: 'RAPAT_ON', base: 5, alfa: -10 },
-] as const
-
-const SAMPLE_EVENTS = [
-  { title: 'Pelantikan Pengurus & Welcoming Beswan Baru', cat: 'PAGUYUBAN_OFF', loc: 'Auditorium UNSRAT' },
-  { title: 'Rapat Perdana Kepanitiaan Sabua Mengajar', cat: 'RAPAT_OFF', loc: 'Sekretariat Paguyuban' },
-  { title: 'Sharing Session Donatur KSE', cat: 'YAYASAN_REG', loc: 'Zoom Meeting' },
-  { title: 'Rapat Koordinasi Divisi (Online)', cat: 'RAPAT_ON', loc: 'Google Meet' },
-  { title: 'Bakti Sosial Sabua Peduli Tondano', cat: 'PAGUYUBAN_OFF', loc: 'Desa Tondano Selatan' },
-  { title: 'Webinar Pengembangan Diri Beswan', cat: 'PAGUYUBAN_ON', loc: 'Zoom Meeting' },
-  { title: 'Leadership Camp Yayasan Karya Salemba Empat', cat: 'YAYASAN_CAMP', loc: 'Bukit Kasih Kanonang' },
-  { title: 'Evaluasi Triwulan & Rapat Pleno', cat: 'RAPAT_OFF', loc: 'Sekretariat Paguyuban' },
-]
-
-/* ------------------------------------------------------------- Utilitas */
-
-/** PRNG deterministik supaya hasil seeding dapat diulang. */
-function makeRng(seed: number) {
-  let s = seed >>> 0
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0
-    return s / 0x1_0000_0000
-  }
 }
 
 function totpSecret(): string {
@@ -98,205 +31,299 @@ function sessionPin(): string {
   return String(randomBytes(4).readUInt32BE(0) % 1_000_000).padStart(6, '0')
 }
 
-function pointsFor(base: number, lateMinutes: number): number {
-  if (lateMinutes <= 30) return base
-  if (lateMinutes <= 60) return Math.round((base / 2) * 10) / 10
-  return 1
+interface RealBeswan {
+  noReg: string
+  fullName: string
+  faculty: string | null
+  studyGroup: 'REGULER' | 'KOAS_PROFESI'
+  memberStatus: 'PENGURUS' | 'MAGANG'
+  role: 'BESWAN' | 'BPH'
+  position: string | null
+  phone: string | null
+  zoomOrig: string
+  rapat: 'Hadir' | 'Hadir sebagian' | 'Izin' | 'Alpa' | 'Tanpa data'
+  graduation: 'Hadir' | 'Izin' | 'Alpa'
+  iluni: 'Hadir' | 'Tidak ikut'
 }
 
-function dateMinusDays(days: number): string {
-  const d = new Date()
-  d.setDate(d.getDate() - days)
-  return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' })
-}
+const BESWAN: RealBeswan[] = [
+  {"noReg": "10343112", "fullName": "Abdul Muhib A.H Ntau", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BESWAN", "position": "Anggota Dept. ION", "phone": null, "zoomOrig": "Hadir", "rapat": "Izin", "graduation": "Hadir", "iluni": "Hadir"},
+  {"noReg": "10350728", "fullName": "Adya Dominiq Tiwow", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. MEDINFO", "phone": null, "zoomOrig": "Izin", "rapat": "Izin", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10349260", "fullName": "Afina Ratmalika", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. COMDEV", "phone": null, "zoomOrig": "Alpa", "rapat": "Hadir", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10353204", "fullName": "Anastasya Martina Tumbelaka", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. ION", "phone": null, "zoomOrig": "Hadir sebagian", "rapat": "Hadir sebagian", "graduation": "Izin", "iluni": "Tidak ikut"},
+  {"noReg": "10349836", "fullName": "Angel Magdalena Frilly Humbas", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. BE", "phone": null, "zoomOrig": "Hadir sebagian", "rapat": "Tanpa data", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10329527", "fullName": "Angelika Karen Pasereng Paembonan", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. BE", "phone": null, "zoomOrig": "Hadir sebagian", "rapat": "Izin", "graduation": "Hadir", "iluni": "Tidak ikut"},
+  {"noReg": "10301985", "fullName": "Angelita Cecilia Lahete", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BESWAN", "position": "Kepala Dept. HR", "phone": null, "zoomOrig": "Alpa", "rapat": "Izin", "graduation": "Alpa", "iluni": "Hadir"},
+  {"noReg": "10350165", "fullName": "Anggreinda Aprivandriani Rosalina Ismail", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. MEDINFO", "phone": null, "zoomOrig": "Izin", "rapat": "Alpa", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10336880", "fullName": "Berlian Aurora Samuela", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BESWAN", "position": "Anggota Dept. LINTEL", "phone": null, "zoomOrig": "Hadir", "rapat": "Alpa", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10351364", "fullName": "Bimo Randy Pattihahuan", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. LINTEL", "phone": null, "zoomOrig": "Alpa", "rapat": "Izin", "graduation": "Hadir", "iluni": "Tidak ikut"},
+  {"noReg": "10350077", "fullName": "Blessing Ibrani Pondaag", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. COMDEV", "phone": null, "zoomOrig": "Alpa", "rapat": "Tanpa data", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10328670", "fullName": "Celine Gracia Evania Jap", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BESWAN", "position": "Anggota Dept. LINTEL", "phone": null, "zoomOrig": "Alpa", "rapat": "Tanpa data", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10342867", "fullName": "Debora Priskila Kawulur", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BESWAN", "position": "Anggota Dept. BE", "phone": null, "zoomOrig": "Izin", "rapat": "Tanpa data", "graduation": "Izin", "iluni": "Tidak ikut"},
+  {"noReg": "10345344", "fullName": "Dhita Elsavera Taju", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BESWAN", "position": "Anggota Dept. BE", "phone": null, "zoomOrig": "Izin", "rapat": "Izin", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10330054", "fullName": "Divty Piay", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. LINTEL", "phone": null, "zoomOrig": "Hadir", "rapat": "Tanpa data", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10329530", "fullName": "Doulosdheo Latiang", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. BE", "phone": null, "zoomOrig": "Alpa", "rapat": "Izin", "graduation": "Hadir", "iluni": "Tidak ikut"},
+  {"noReg": "10349748", "fullName": "Efrata Anggi Roboth", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. MEDINFO", "phone": null, "zoomOrig": "Hadir", "rapat": "Hadir", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10347016", "fullName": "Elsa Monica Siwy", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BESWAN", "position": "Kepala Dept. MEDINFO", "phone": null, "zoomOrig": "Hadir", "rapat": "Hadir", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10327669", "fullName": "Enjelwinu Panjaitan", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BPH", "position": "Sekretaris 2", "phone": null, "zoomOrig": "Hadir", "rapat": "Hadir", "graduation": "Hadir", "iluni": "Hadir"},
+  {"noReg": "10343169", "fullName": "Ezra Apriani Sinaga", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BPH", "position": "Ketua Paguyuban", "phone": "085277923802", "zoomOrig": "Izin", "rapat": "Hadir", "graduation": "Hadir", "iluni": "Hadir"},
+  {"noReg": "10328458", "fullName": "Felicia Christi", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. BE", "phone": null, "zoomOrig": "Alpa", "rapat": "Izin", "graduation": "Hadir", "iluni": "Tidak ikut"},
+  {"noReg": "10330082", "fullName": "Fibryanti Stella Sepat", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. MEDINFO", "phone": null, "zoomOrig": "Hadir", "rapat": "Hadir", "graduation": "Hadir", "iluni": "Tidak ikut"},
+  {"noReg": "10300625", "fullName": "Fitra Rani Sari Saragih", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BPH", "position": "Sekretaris 1", "phone": "082132571496", "zoomOrig": "Hadir", "rapat": "Izin", "graduation": "Alpa", "iluni": "Hadir"},
+  {"noReg": "10328726", "fullName": "Florence Chandra", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BESWAN", "position": "Anggota Dept. LINTEL", "phone": null, "zoomOrig": "Hadir", "rapat": "Izin", "graduation": "Hadir", "iluni": "Tidak ikut"},
+  {"noReg": "10328739", "fullName": "Gabby Cheaneth Nay-Pasla", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BESWAN", "position": "Anggota Dept. MEDINFO", "phone": null, "zoomOrig": "Alpa", "rapat": "Alpa", "graduation": "Alpa", "iluni": "Hadir"},
+  {"noReg": "10348054", "fullName": "Gerald Thimoty Lahe", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. HR", "phone": null, "zoomOrig": "Alpa", "rapat": "Alpa", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10349516", "fullName": "Gracia Katotje Dengah", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. LINTEL", "phone": null, "zoomOrig": "Hadir sebagian", "rapat": "Hadir", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10326714", "fullName": "Haikal Patungga", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BESWAN", "position": "Anggota Dept. MEDINFO", "phone": null, "zoomOrig": "Alpa", "rapat": "Alpa", "graduation": "Hadir", "iluni": "Tidak ikut"},
+  {"noReg": "10329085", "fullName": "Isabela Argenia Wagey", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BESWAN", "position": "Anggota Dept. HR", "phone": null, "zoomOrig": "Hadir sebagian", "rapat": "Izin", "graduation": "Alpa", "iluni": "Hadir"},
+  {"noReg": "10329829", "fullName": "Jordio Jonathan Peterson Kukus", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. MEDINFO", "phone": null, "zoomOrig": "Hadir", "rapat": "Hadir", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10326559", "fullName": "Kalyana Sahla", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BESWAN", "position": "Kepala Dept. LINTEL", "phone": null, "zoomOrig": "Alpa", "rapat": "Alpa", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10350932", "fullName": "Kamillah Firyaal Kanayah Hullah", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. HR", "phone": null, "zoomOrig": "Hadir", "rapat": "Hadir", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10300518", "fullName": "Keishia Pertiwi Adhiwana", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BESWAN", "position": "Anggota Dept. ION", "phone": null, "zoomOrig": "Hadir", "rapat": "Izin", "graduation": "Hadir", "iluni": "Tidak ikut"},
+  {"noReg": "10347014", "fullName": "Kevin Adriano Paulus Pulu", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BESWAN", "position": "Anggota Dept. MEDINFO", "phone": null, "zoomOrig": "Izin", "rapat": "Tanpa data", "graduation": "Hadir", "iluni": "Tidak ikut"},
+  {"noReg": "10349855", "fullName": "Kimberly Tumober", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. LINTEL", "phone": null, "zoomOrig": "Hadir", "rapat": "Hadir", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10352444", "fullName": "Kristania Suriani Ibistira Bukunusa", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. BE", "phone": null, "zoomOrig": "Hadir", "rapat": "Tanpa data", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10330053", "fullName": "Leonardo Wullur", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. ION", "phone": null, "zoomOrig": "Alpa", "rapat": "Tanpa data", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10328281", "fullName": "Miftahuddin S. Arsyad", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BPH", "position": "Wakil Ketua Paguyuban", "phone": null, "zoomOrig": "Alpa", "rapat": "Hadir", "graduation": "Hadir", "iluni": "Tidak ikut"},
+  {"noReg": "10349547", "fullName": "Moch. Adji Wardoyo", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. BE", "phone": null, "zoomOrig": "Izin", "rapat": "Izin", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10350783", "fullName": "Muhammad Shaquel Bachdar", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. COMDEV", "phone": null, "zoomOrig": "Hadir", "rapat": "Hadir", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10349446", "fullName": "Mutiara Stephani Salamate", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. ION", "phone": null, "zoomOrig": "Alpa", "rapat": "Izin", "graduation": "Izin", "iluni": "Tidak ikut"},
+  {"noReg": "10301402", "fullName": "Natasya Syaloom Palilingan", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. ION", "phone": null, "zoomOrig": "Alpa", "rapat": "Alpa", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10351141", "fullName": "Nathanael Awawangi", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. LINTEL", "phone": null, "zoomOrig": "Alpa", "rapat": "Tanpa data", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10326125", "fullName": "Nayla Revanisa Kaparang", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. HR", "phone": null, "zoomOrig": "Alpa", "rapat": "Tanpa data", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10349403", "fullName": "Nayla Safitri Paramani", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. MEDINFO", "phone": null, "zoomOrig": "Hadir", "rapat": "Izin", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10301331", "fullName": "Pitriyani Dakhi", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. LINTEL", "phone": null, "zoomOrig": "Hadir", "rapat": "Izin", "graduation": "Izin", "iluni": "Hadir"},
+  {"noReg": "10352348", "fullName": "Pricilia Chelsea Lukas", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. HR", "phone": null, "zoomOrig": "Hadir sebagian", "rapat": "Tanpa data", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10328889", "fullName": "Priskilya Pratiwi Hamka", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. COMDEV", "phone": null, "zoomOrig": "Hadir sebagian", "rapat": "Hadir", "graduation": "Izin", "iluni": "Tidak ikut"},
+  {"noReg": "10302251", "fullName": "Rajab Bukhari", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BESWAN", "position": "Anggota Dept. COMDEV", "phone": null, "zoomOrig": "Alpa", "rapat": "Tanpa data", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10346325", "fullName": "Regina Netanya Paza", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BESWAN", "position": "Kepala Dept. BE", "phone": null, "zoomOrig": "Hadir sebagian", "rapat": "Tanpa data", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10302714", "fullName": "Selfiena Gloria Korompis", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. COMDEV", "phone": null, "zoomOrig": "Alpa", "rapat": "Hadir", "graduation": "Izin", "iluni": "Tidak ikut"},
+  {"noReg": "10338181", "fullName": "Sentike Br. Sagala", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. COMDEV", "phone": null, "zoomOrig": "Alpa", "rapat": "Hadir sebagian", "graduation": "Hadir", "iluni": "Hadir"},
+  {"noReg": "10300897", "fullName": "Shabriena Qanitien", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BESWAN", "position": "Kepala Dept. ION", "phone": null, "zoomOrig": "Tanpa data", "rapat": "Hadir sebagian", "graduation": "Hadir", "iluni": "Tidak ikut"},
+  {"noReg": "10333304", "fullName": "Stayni Jhefine Kimbal", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. MEDINFO", "phone": null, "zoomOrig": "Hadir", "rapat": "Hadir sebagian", "graduation": "Hadir", "iluni": "Tidak ikut"},
+  {"noReg": "10350389", "fullName": "Stephanie Angela Br. Simanungkalit", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. ION", "phone": null, "zoomOrig": "Izin", "rapat": "Izin", "graduation": "Hadir", "iluni": "Tidak ikut"},
+  {"noReg": "10347688", "fullName": "Syaloomitha Cintania Tuhumury", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. HR", "phone": null, "zoomOrig": "Hadir", "rapat": "Tanpa data", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10347962", "fullName": "Tarina Zahratun Nisa", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. COMDEV", "phone": null, "zoomOrig": "Hadir", "rapat": "Hadir sebagian", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10336900", "fullName": "Vikariessia Br. Tarigan", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BESWAN", "position": "Kepala Dept. COMDEV", "phone": null, "zoomOrig": "Alpa", "rapat": "Izin", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10325901", "fullName": "Vinny Lilly Langi", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BPH", "position": "Bendahara", "phone": null, "zoomOrig": "Hadir sebagian", "rapat": "Hadir", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10347701", "fullName": "Yody Yosua Tiolung", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BESWAN", "position": "Anggota Dept. HR", "phone": null, "zoomOrig": "Hadir", "rapat": "Tanpa data", "graduation": "Hadir", "iluni": "Tidak ikut"},
+  {"noReg": "10300689", "fullName": "Yohannes Pandapotan Simaremare", "faculty": null, "studyGroup": "REGULER", "memberStatus": "PENGURUS", "role": "BESWAN", "position": "Anggota Dept. COMDEV", "phone": null, "zoomOrig": "Hadir sebagian", "rapat": "Izin", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10329702", "fullName": "Zeth Pither Rehan Rhivaldo Pasiowan", "faculty": null, "studyGroup": "REGULER", "memberStatus": "MAGANG", "role": "BESWAN", "position": "Anggota Magang Dept. HR", "phone": null, "zoomOrig": "Alpa", "rapat": "Izin", "graduation": "Alpa", "iluni": "Tidak ikut"},
+  {"noReg": "10375686", "fullName": "Lukman Fajar Setyawan (KDU)", "faculty": "Fakultas Kedokteran", "studyGroup": "KOAS_PROFESI", "memberStatus": "PENGURUS", "role": "BESWAN", "position": "Koas & Profesi (KDU)", "phone": null, "zoomOrig": "Hadir", "rapat": "Tanpa data", "graduation": "Izin", "iluni": "Tidak ikut"},
+]
 
-/* ------------------------------------------------------------------ Main */
+const EVENTS = [
+  {
+    key: 'zoom',
+    title: 'Zoom Pembukaan Beasiswa KSE 2026/2027 & HUT PSKSE 2026/2027',
+    description: 'Kebijakan paguyuban: seluruh 63 beswan dihitung hadir penuh (catatan faktual disimpan pada log masing-masing).',
+    category: 'PAGUYUBAN_ON',
+    basePoints: 10,
+    alfaPenalty: -10,
+    eventDate: '2026-10-03',
+    startTime: '10:00:00',
+    endTime: '12:00:00',
+    location: 'Zoom Meeting',
+  },
+  {
+    key: 'rapat',
+    title: 'Rapat Perdana Paguyuban',
+    description: 'Rapat perdana awal kepengurusan PSKSE UNSRAT periode 2026–2027.',
+    category: 'RAPAT_OFF',
+    basePoints: 10,
+    alfaPenalty: -10,
+    eventDate: '2026-10-17',
+    startTime: '15:00:00',
+    endTime: '17:30:00',
+    location: 'Sekretariat Paguyuban UNSRAT',
+  },
+  {
+    key: 'graduation',
+    title: 'KSE Graduation',
+    description: 'Kegiatan seremonial Yayasan Karya Salemba Empat.',
+    category: 'YAYASAN_REG',
+    basePoints: 20,
+    alfaPenalty: -15,
+    eventDate: '2026-10-22',
+    startTime: '09:00:00',
+    endTime: '12:00:00',
+    location: 'Yayasan KSE',
+  },
+  {
+    key: 'iluni',
+    title: 'HUT ILUNI UI 2026',
+    description: 'Kegiatan opsional (bonus, di luar penyebut perhitungan persentase kehadiran).',
+    category: 'YAYASAN_OPSIONAL',
+    basePoints: 15,
+    alfaPenalty: 0,
+    eventDate: '2026-11-19',
+    startTime: '14:00:00',
+    endTime: '17:00:00',
+    location: 'Kegiatan Yayasan / Umum',
+  },
+] as const
 
 async function main() {
   const url = process.env.DATABASE_URL
   if (!url) {
-    console.error('DATABASE_URL belum diset. Salin .env.example menjadi .env terlebih dahulu.')
+    console.error('DATABASE_URL belum diset.')
     process.exit(1)
   }
 
   const sql = postgres(url, { max: 1, prepare: false })
-  const rng = makeRng(20252026)
 
-  console.log('→ Mengosongkan data lama…')
+  console.log('→ Mengosongkan data contoh lama…')
   await sql`TRUNCATE sp_counselings, incident_reports, bonus_points, leave_requests, attendances, events, users RESTART IDENTITY CASCADE`
 
-  /* ---------------------------------------------------------- 1. Users */
-  console.log('→ Menyiapkan 63 beswan aktif…')
+  console.log(`→ Membuat ${BESWAN.length} akun beswan resmi…`)
   const passwordHash = await hashPassword(DEFAULT_PASSWORD)
 
-  const people: {
-    noReg: string; fullName: string; faculty: string
-    studyGroup: 'REGULER' | 'KOAS_PROFESI'
-    memberStatus: 'PENGURUS' | 'MAGANG'
-    role: 'BESWAN' | 'BPH'
-    position: string | null
-  }[] = []
-
-  for (let i = 0; i < 63; i++) {
-    const first = FIRST[i % FIRST.length]!
-    const last = LAST[(i * 7 + 3) % LAST.length]!
-    const isKoas = i >= 54 // 9 beswan kelompok Koas & Profesi
-    const isBph = i < BPH_POSITIONS.length
-
-    people.push({
-      noReg: `KSE-2025-${String(i + 1).padStart(3, '0')}`,
-      fullName: `${first} ${last}`,
-      faculty: isKoas ? 'Fakultas Kedokteran' : FACULTIES[i % FACULTIES.length]!,
-      studyGroup: isKoas ? 'KOAS_PROFESI' : 'REGULER',
-      memberStatus: i % 9 === 8 ? 'MAGANG' : 'PENGURUS',
-      role: isBph ? 'BPH' : 'BESWAN',
-      position: isBph ? BPH_POSITIONS[i]! : null,
-    })
-  }
-
-  const users = await sql`
+  const insertedUsers = await sql`
     INSERT INTO users ${sql(
-      people.map(p => ({
-        no_reg: p.noReg,
-        full_name: p.fullName,
-        faculty: p.faculty,
-        phone: null,
-        study_group: p.studyGroup,
-        member_status: p.memberStatus,
-        role: p.role,
-        position: p.position,
+      BESWAN.map(b => ({
+        no_reg: b.noReg,
+        full_name: b.fullName,
+        faculty: b.faculty,
+        phone: b.phone,
+        study_group: b.studyGroup,
+        member_status: b.memberStatus,
+        role: b.role,
+        position: b.position,
         password_hash: passwordHash,
         is_active: true,
       })),
       'no_reg', 'full_name', 'faculty', 'phone', 'study_group',
       'member_status', 'role', 'position', 'password_hash', 'is_active',
     )}
-    RETURNING id, no_reg, full_name, role
+    RETURNING id, no_reg, full_name, role, position
   `
-  console.log(`  ✓ ${users.length} akun dibuat`)
 
-  const ketua = users.find(u => u.no_reg === 'KSE-2025-001')!
+  const userByReg = new Map(insertedUsers.map(u => [u.no_reg as string, u]))
+  const ketua = userByReg.get('10343169')!
 
-  /* --------------------------------------------------------- 2. Events */
-  console.log('→ Menyiapkan kegiatan contoh…')
-  const eventRows = SAMPLE_EVENTS.map((e, i) => {
-    const spec = CATS.find(c => c.code === e.cat)!
-    return {
-      title: e.title,
-      description: null,
-      category: e.cat,
-      base_points: spec.base,
-      alfa_penalty: spec.alfa,
-      event_date: dateMinusDays((SAMPLE_EVENTS.length - i) * 9),
-      start_time: i % 2 === 0 ? '16:00:00' : '19:00:00',
-      end_time: i % 2 === 0 ? '18:00:00' : '21:00:00',
-      location: e.loc,
-      auth_mode: 'QR',
-      secret_key: totpSecret(),
-      session_pin: sessionPin(),
-      status: 'CLOSED',
-      closed_at: new Date(),
-      created_by: ketua.id,
-    }
-  })
-
-  /* Satu agenda yang presensinya sedang dibuka hari ini */
-  eventRows.push({
-    title: 'Rapat Rutin Bulanan Pengurus',
-    description: null,
-    category: 'RAPAT_OFF',
-    base_points: 10,
-    alfa_penalty: -10,
-    event_date: dateMinusDays(0),
-    start_time: '19:00:00',
-    end_time: '21:00:00',
-    location: 'Sekretariat Paguyuban',
-    auth_mode: 'QR',
-    secret_key: totpSecret(),
-    session_pin: sessionPin(),
-    status: 'OPEN',
-    closed_at: null as unknown as Date,
-    created_by: ketua.id,
-  })
-
-  /* Satu agenda mendatang untuk menguji pengajuan izin */
-  eventRows.push({
-    title: 'Kunjungan Donatur & Ramah Tamah',
-    description: null,
-    category: 'YAYASAN_REG',
-    base_points: 20,
-    alfa_penalty: -15,
-    event_date: dateMinusDays(-7),
-    start_time: '15:00:00',
-    end_time: '17:00:00',
-    location: 'Hotel Sintesa Peninsula Manado',
-    auth_mode: 'QR',
-    secret_key: totpSecret(),
-    session_pin: sessionPin(),
-    status: 'UPCOMING',
-    closed_at: null as unknown as Date,
-    created_by: ketua.id,
-  })
-
-  const events = await sql`
+  console.log(`→ Menyimpan ${EVENTS.length} kegiatan resmi Triwulan I…`)
+  const insertedEvents = await sql`
     INSERT INTO events ${sql(
-      eventRows,
+      EVENTS.map(ev => ({
+        title: ev.title,
+        description: ev.description,
+        category: ev.category,
+        base_points: ev.basePoints,
+        alfa_penalty: ev.alfaPenalty,
+        event_date: ev.eventDate,
+        start_time: ev.startTime,
+        end_time: ev.endTime,
+        location: ev.location,
+        auth_mode: 'QR',
+        secret_key: totpSecret(),
+        session_pin: sessionPin(),
+        status: 'CLOSED',
+        closed_at: new Date(`${ev.eventDate}T${ev.endTime}+08:00`),
+        created_by: ketua.id,
+      })),
       'title', 'description', 'category', 'base_points', 'alfa_penalty',
       'event_date', 'start_time', 'end_time', 'location', 'auth_mode',
       'secret_key', 'session_pin', 'status', 'closed_at', 'created_by',
     )}
-    RETURNING id, title, status, event_date, start_time, base_points, alfa_penalty, session_pin
+    RETURNING id, title, event_date, start_time
   `
-  console.log(`  ✓ ${events.length} kegiatan dibuat`)
 
-  /* ---------------------------------------------------- 3. Attendances */
-  console.log('→ Menyiapkan log presensi…')
-  const closed = events.filter(e => e.status === 'CLOSED')
+  const eventByTitle = new Map(insertedEvents.map(e => [e.title as string, e]))
+  const evZoom = eventByTitle.get(EVENTS[0].title)!
+  const evRapat = eventByTitle.get(EVENTS[1].title)!
+  const evGrad = eventByTitle.get(EVENTS[2].title)!
+  const evIluni = eventByTitle.get(EVENTS[3].title)!
+
   const attendanceRows: Record<string, unknown>[] = []
+  const leaveRows: Record<string, unknown>[] = []
 
-  for (const ev of closed) {
-    const startAt = new Date(`${ev.event_date.toISOString?.().slice(0, 10) ?? ev.event_date}T${ev.start_time}+08:00`)
+  for (const b of BESWAN) {
+    const u = userByReg.get(b.noReg)!
 
-    for (const u of users) {
-      const roll = rng()
+    // 1. Zoom Pembukaan (bonus hadir penuh semua 63 beswan)
+    attendanceRows.push({
+      user_id: u.id,
+      event_id: evZoom.id,
+      status: 'HADIR',
+      checked_in_at: new Date('2026-10-03T10:05:00+08:00'),
+      late_minutes: 5,
+      is_incomplete: false,
+      emergency_exempt: false,
+      points_earned: '10',
+      method: 'QR',
+      note: b.zoomOrig === 'Hadir' ? null : `Bonus kebijakan paguyuban (catatan asli: ${b.zoomOrig})`,
+    })
 
-      if (roll < 0.74) {
-        // Hadir - sebagian kecil terlambat
-        const lateRoll = rng()
-        const lateMinutes = lateRoll < 0.76 ? Math.floor(rng() * 25)
-          : lateRoll < 0.93 ? 31 + Math.floor(rng() * 28)
-            : 61 + Math.floor(rng() * 40)
+    // 2. Rapat Perdana (17 Okt)
+    if (b.rapat === 'Hadir') {
+      attendanceRows.push({
+        user_id: u.id, event_id: evRapat.id, status: 'HADIR',
+        checked_in_at: new Date('2026-10-17T15:05:00+08:00'), late_minutes: 5,
+        is_incomplete: false, emergency_exempt: false, points_earned: '10', method: 'QR', note: null,
+      })
+    } else if (b.rapat === 'Hadir sebagian') {
+      attendanceRows.push({
+        user_id: u.id, event_id: evRapat.id, status: 'HADIR',
+        checked_in_at: new Date('2026-10-17T15:05:00+08:00'), late_minutes: 5,
+        is_incomplete: true, emergency_exempt: false, points_earned: '5', method: 'QR', note: 'Hadir sebagian',
+      })
+    } else if (b.rapat === 'Izin') {
+      attendanceRows.push({
+        user_id: u.id, event_id: evRapat.id, status: 'IZIN',
+        checked_in_at: null, late_minutes: 0,
+        is_incomplete: false, emergency_exempt: false, points_earned: '0', method: null, note: 'Izin resmi Triwulan I',
+      })
+      leaveRows.push({
+        user_id: u.id, event_id: evRapat.id, leave_type: 'REGULER_H1',
+        reason: 'Izin tercatat pada Rekap Keaktifan Triwulan I.',
+        letter_url: null, approval_status: 'APPROVED', reviewed_by: ketua.id,
+        reviewed_at: new Date('2026-10-17T15:00:00+08:00'),
+      })
+    } else if (b.rapat === 'Alpa') {
+      attendanceRows.push({
+        user_id: u.id, event_id: evRapat.id, status: 'ALFA',
+        checked_in_at: null, late_minutes: 0,
+        is_incomplete: false, emergency_exempt: false, points_earned: '-10', method: null, note: null,
+      })
+    }
 
-        attendanceRows.push({
-          user_id: u.id,
-          event_id: ev.id,
-          status: 'HADIR',
-          checked_in_at: new Date(startAt.getTime() + lateMinutes * 60_000),
-          late_minutes: lateMinutes,
-          is_incomplete: false,
-          emergency_exempt: false,
-          points_earned: String(pointsFor(ev.base_points, lateMinutes)),
-          method: rng() < 0.85 ? 'QR' : 'PIN',
-          note: null,
-        })
-      } else if (roll < 0.87) {
-        attendanceRows.push({
-          user_id: u.id, event_id: ev.id, status: 'IZIN',
-          checked_in_at: null, late_minutes: 0, is_incomplete: false,
-          emergency_exempt: false, points_earned: '0', method: null, note: null,
-        })
-      } else {
-        attendanceRows.push({
-          user_id: u.id, event_id: ev.id, status: 'ALFA',
-          checked_in_at: null, late_minutes: 0, is_incomplete: false,
-          emergency_exempt: false, points_earned: String(ev.alfa_penalty),
-          method: null, note: null,
-        })
-      }
+    // 3. KSE Graduation (22 Okt)
+    if (b.graduation === 'Hadir') {
+      attendanceRows.push({
+        user_id: u.id, event_id: evGrad.id, status: 'HADIR',
+        checked_in_at: new Date('2026-10-22T09:05:00+08:00'), late_minutes: 5,
+        is_incomplete: false, emergency_exempt: false, points_earned: '20', method: 'QR', note: null,
+      })
+    } else if (b.graduation === 'Izin') {
+      attendanceRows.push({
+        user_id: u.id, event_id: evGrad.id, status: 'IZIN',
+        checked_in_at: null, late_minutes: 0,
+        is_incomplete: false, emergency_exempt: false, points_earned: '0', method: null, note: 'Izin resmi Triwulan I',
+      })
+      leaveRows.push({
+        user_id: u.id, event_id: evGrad.id, leave_type: 'REGULER_H1',
+        reason: 'Izin tercatat pada Rekap Keaktifan Triwulan I.',
+        letter_url: null, approval_status: 'APPROVED', reviewed_by: ketua.id,
+        reviewed_at: new Date('2026-10-22T09:00:00+08:00'),
+      })
+    } else if (b.graduation === 'Alpa') {
+      attendanceRows.push({
+        user_id: u.id, event_id: evGrad.id, status: 'ALFA',
+        checked_in_at: null, late_minutes: 0,
+        is_incomplete: false, emergency_exempt: false, points_earned: '-15', method: null, note: null,
+      })
+    }
+
+    // 4. HUT ILUNI UI 2026 (19 Nov, opsional tanpa penalti)
+    if (b.iluni === 'Hadir') {
+      attendanceRows.push({
+        user_id: u.id, event_id: evIluni.id, status: 'HADIR',
+        checked_in_at: new Date('2026-11-19T14:05:00+08:00'), late_minutes: 5,
+        is_incomplete: false, emergency_exempt: false, points_earned: '15', method: 'QR', note: 'Kegiatan opsional Yayasan',
+      })
     }
   }
 
-  // Sisipkan bertahap agar pernyataan SQL tidak terlalu besar
   for (let i = 0; i < attendanceRows.length; i += 500) {
     const chunk = attendanceRows.slice(i, i + 500)
     await sql`
@@ -307,57 +334,27 @@ async function main() {
       )}
     `
   }
-  console.log(`  ✓ ${attendanceRows.length} catatan presensi dibuat`)
 
-  /* ------------------------------------------------- 4. Leave requests */
-  const upcoming = events.find(e => e.status === 'UPCOMING')!
-  const applicants = users.slice(10, 14)
-  await sql`
-    INSERT INTO leave_requests ${sql(
-      applicants.map((u, i) => ({
-        user_id: u.id,
-        event_id: upcoming.id,
-        leave_type: 'REGULER_H1',
-        reason: i % 2 === 0
-          ? 'Bertepatan dengan jadwal praktikum wajib yang tidak dapat ditinggalkan.'
-          : 'Mendampingi keluarga yang sedang dirawat di rumah sakit.',
-        letter_url: 'https://drive.google.com/file/d/contoh-surat-izin',
-        approval_status: 'PENDING',
-      })),
-      'user_id', 'event_id', 'leave_type', 'reason', 'letter_url', 'approval_status',
-    )}
-  `
-  console.log(`  ✓ ${applicants.length} pengajuan izin menunggu verifikasi`)
+  if (leaveRows.length) {
+    await sql`
+      INSERT INTO leave_requests ${sql(
+        leaveRows as never,
+        'user_id', 'event_id', 'leave_type', 'reason', 'letter_url',
+        'approval_status', 'reviewed_by', 'reviewed_at',
+      )}
+    `
+  }
 
-  /* -------------------------------------------------- 5. Bonus & insiden */
-  await sql`
-    INSERT INTO bonus_points ${sql(
-      users.slice(20, 25).map(u => ({
-        user_id: u.id,
-        activity_name: 'Pelaksanaan Proker Sabua Mengajar, Divisi Sosial',
-        points: 8,
-        notes: 'Koordinator lapangan kegiatan belajar bersama anak pesisir.',
-        granted_by: ketua.id,
-      })),
-      'user_id', 'activity_name', 'points', 'notes', 'granted_by',
-    )}
-  `
-
-  const openEvent = events.find(e => e.status === 'OPEN')!
-
+  const bphAccounts = insertedUsers.filter(u => u.role === 'BPH')
   console.log('\n════════════════════════════════════════════════════')
-  console.log(' SEEDING SELESAI')
+  console.log(' MIGRASI DATA RESMI TRIWULAN I SELESAI')
   console.log('════════════════════════════════════════════════════')
-  console.log(` Beswan aktif        : ${users.length} orang`)
-  console.log(` Kegiatan            : ${events.length} (${closed.length} ditutup, 1 dibuka, 1 akan datang)`)
-  console.log(` Catatan presensi    : ${attendanceRows.length}`)
-  console.log('')
-  console.log(' Akun BPH (Ketua)    : KSE-2025-001')
-  console.log(' Akun Beswan contoh  : KSE-2025-010')
-  console.log(` Kata sandi semua    : ${DEFAULT_PASSWORD}`)
-  console.log('')
-  console.log(` Agenda dibuka       : ${openEvent.title}`)
-  console.log(` PIN Sesi            : ${openEvent.session_pin}`)
+  console.log(` Beswan aktif     : ${insertedUsers.length} orang`)
+  console.log(` Akun BPH (${bphAccounts.length})     : ${bphAccounts.map(b => `${b.no_reg} (${b.full_name})`).join(', ')}`)
+  console.log(` Kegiatan         : ${insertedEvents.length} kegiatan Triwulan I`)
+  console.log(` Log presensi     : ${attendanceRows.length}`)
+  console.log(` Log izin disetujui: ${leaveRows.length}`)
+  console.log(` Kata sandi default: ${DEFAULT_PASSWORD}`)
   console.log('════════════════════════════════════════════════════\n')
 
   await sql.end()

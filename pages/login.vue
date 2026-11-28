@@ -140,7 +140,7 @@ async function submit() {
                 inputmode="text"
                 autocomplete="username"
                 required
-                :placeholder="roleTab === 'bph' ? 'Nomor registrasi pengurus BPH' : 'Contoh: KSE-2025-001'"
+                :placeholder="roleTab === 'bph' ? 'Nomor registrasi pengurus BPH' : 'Contoh: 10343169'"
                 class="ds-input"
               >
             </div>
@@ -212,7 +212,7 @@ async function submit() {
         <div class="rounded-2xl bg-canvas p-3.5">
           <p class="font-semibold">Nomor Registrasi KSE</p>
           <p class="mt-0.5 text-caption text-text-muted">
-            Masuk menggunakan nomor registrasi resmi kamu (contoh: <span class="font-semibold text-text-primary">KSE-2025-001</span>).
+            Masuk menggunakan nomor registrasi resmi kamu (contoh: <span class="font-semibold text-text-primary">10343169</span>).
           </p>
         </div>
         <div class="rounded-2xl bg-canvas p-3.5">

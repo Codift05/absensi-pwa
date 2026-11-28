@@ -42,7 +42,7 @@ export default defineNuxtConfig({
     jwtSecret: process.env.JWT_SECRET || 'dev-only-secret-ganti-di-production',
     public: {
       orgName: 'PSKSE UNSRAT',
-      periode: '2025-2026',
+      periode: '2026-2027',
     },
   },
 

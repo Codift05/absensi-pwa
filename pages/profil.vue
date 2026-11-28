@@ -95,12 +95,12 @@ const MEMBER = { PENGURUS: 'Pengurus', MAGANG: 'Magang' }
         </div>
       </div>
 
-      <div v-if="user?.role === 'BPH'" class="flex items-center gap-3.5 px-4 py-3.5">
+      <div v-if="user?.position" class="flex items-center gap-3.5 px-4 py-3.5">
         <ShieldCheck :size="18" :stroke-width="1.8" class="shrink-0 text-emerald-deep" aria-hidden="true" />
         <div class="min-w-0 flex-1">
-          <p class="text-caption text-text-muted">Jabatan Kepengurusan</p>
+          <p class="text-caption text-text-muted">Jabatan / Divisi</p>
           <p class="text-body font-semibold text-text-primary truncate">
-            {{ user.position ?? 'Badan Pengurus Harian' }}
+            {{ user.position }}
           </p>
         </div>
       </div>
