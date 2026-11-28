@@ -79,13 +79,12 @@ export interface ReportDoc {
 
 export async function buildReport(period: PeriodFilter): Promise<ReportDoc> {
   const db = useDb()
-  const recap: BeswanRecap[] = await recapBeswan(period)
-  const totalBeswan = recap.length
+  /* Keempat sumber laporan ini tidak saling bergantung, jadi berangkat
+     bersamaan alih-alih antre satu per satu. */
+  const [recap, eventRowsRaw, incidentRowsRaw, counseledRaw] = await Promise.all([
+    recapBeswan(period),
 
-  const eventRows = readRows<{
-    event_date: string; title: string; category: keyof typeof CATEGORY_MATRIX
-    base_points: number; hadir: number; izin: number; alfa: number
-  }>(await db.execute(sql`
+    db.execute(sql`
     SELECT e.event_date::text AS event_date, e.title, e.category, e.base_points,
            COUNT(*) FILTER (WHERE a.status = 'HADIR')::int AS hadir,
            COUNT(*) FILTER (WHERE a.status = 'IZIN')::int  AS izin,
@@ -97,12 +96,9 @@ export async function buildReport(period: PeriodFilter): Promise<ReportDoc> {
       ${period.to ? sql`AND e.event_date <= ${period.to}` : sql``}
     GROUP BY e.id, e.event_date, e.title, e.category, e.base_points
     ORDER BY e.event_date ASC
-  `))
+  `),
 
-  const incidentRows = readRows<{
-    incident_date: string; full_name: string; location: string | null
-    chronology: string; is_counseled: boolean
-  }>(await db.execute(sql`
+    db.execute(sql`
     SELECT i.incident_date::text AS incident_date, u.full_name, i.location,
            i.chronology, i.is_counseled
     FROM incident_reports i
@@ -111,11 +107,21 @@ export async function buildReport(period: PeriodFilter): Promise<ReportDoc> {
       ${period.from ? sql`AND i.incident_date >= ${period.from}` : sql``}
       ${period.to ? sql`AND i.incident_date <= ${period.to}` : sql``}
     ORDER BY i.incident_date ASC
-  `))
+  `),
 
-  const counseled = readRows<{ user_id: string; level: number; is_counseled: boolean }>(
-    await db.execute(sql`SELECT user_id, level, is_counseled FROM sp_counselings`),
-  )
+    db.execute(sql`SELECT user_id, level, is_counseled FROM sp_counselings`),
+  ])
+
+  const totalBeswan = recap.length
+  const eventRows = readRows<{
+    event_date: string; title: string; category: keyof typeof CATEGORY_MATRIX
+    base_points: number; hadir: number; izin: number; alfa: number
+  }>(eventRowsRaw)
+  const incidentRows = readRows<{
+    incident_date: string; full_name: string; location: string | null
+    chronology: string; is_counseled: boolean
+  }>(incidentRowsRaw)
+  const counseled = readRows<{ user_id: string; level: number; is_counseled: boolean }>(counseledRaw)
 
   const startYear = periodStartYear()
   const quarterLabel = QUARTERS[period.quarter].label
@@ -197,3 +203,20 @@ export async function buildReport(period: PeriodFilter): Promise<ReportDoc> {
     })),
   }
 }
+
+/* ===========================================================================
+   CACHE LAPORAN
+   Satu kali buka halaman Laporan lalu mengunduh XLSX, DOCX, dan CSV berarti
+   laporan yang sama dihitung ulang empat kali. Hasilnya disimpan sebentar
+   dan dipakai bersama oleh pratinjau maupun ketiga format ekspor.
+
+   Masa simpan sengaja pendek (60 detik). Laporan triwulan tidak menuntut
+   kesegaran per detik, sementara Dashboard BPH yang memuat antrean izin
+   sengaja TIDAK di-cache agar persetujuan langsung terlihat.
+   =========================================================================== */
+export const buildReportCached = defineCachedFunction(buildReport, {
+  name: 'laporan-observasi',
+  maxAge: 60,
+  swr: true,
+  getKey: (period: PeriodFilter) => `${period.quarter}:${period.from ?? 'awal'}:${period.to ?? 'akhir'}`,
+})

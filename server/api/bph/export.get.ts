@@ -1,6 +1,6 @@
 import { requireBph } from '~~/server/utils/auth'
 import { resolvePeriod } from '~~/server/utils/stats'
-import { buildReport, type ReportDoc } from '~~/server/utils/report'
+import { buildReportCached, type ReportDoc } from '~~/server/utils/report'
 import { buildXlsx, buildDocx, type SheetSpec, type DocBlock } from '~~/server/utils/ooxml'
 
 /* ===========================================================================
@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
   const period = resolvePeriod(q.quarter as string | undefined)
   const format = String(q.format ?? 'xlsx').toLowerCase()
 
-  const report = await buildReport(period)
+  const report = await buildReportCached(period)
   const slug = `Laporan-Observasi-PSKSE-UNSRAT-${period.quarter}`
 
   if (format === 'csv') {
