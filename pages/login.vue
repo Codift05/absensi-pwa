@@ -141,7 +141,7 @@ async function submit() {
 </script>
 
 <template>
-  <UiScreen :with-nav="false" :flush="true">
+  <UiScreen :with-nav="false" :flush="true" class="!pb-0">
     <!-- TAHAP 0: SPLASH SCREEN BERWARNA ALA APLIKASI MOBILE MODERN -->
     <div
       v-if="step === 'splash'"

@@ -22,9 +22,9 @@ const showNav = computed(() => route.path !== '/login')
       <!-- Satu-satunya area yang menggulir; overscroll-none menahan rubber-band bounce di iOS PWA. -->
       <div
         data-app-scroll
-        class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-none no-scrollbar"
+        class="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-none no-scrollbar"
       >
-        <main class="relative min-h-full">
+        <main class="relative flex grow shrink-0 flex-col">
           <slot />
         </main>
       </div>
