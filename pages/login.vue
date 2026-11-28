@@ -94,21 +94,21 @@ async function submit() {
 
         <!-- Medali 1: Scan QR -->
         <div
-          class="absolute left-6 top-14 flex h-16 w-16 items-center justify-center rounded-full border border-white/15 bg-white/10 backdrop-blur-md"
+          class="absolute left-6 top-14 flex h-16 w-16 items-center justify-center rounded-full bg-white/10 backdrop-blur-md"
         >
           <QrCode :size="26" :stroke-width="1.9" class="text-[#34D399]" />
         </div>
 
         <!-- Medali 2: Hadir / Check -->
         <div
-          class="absolute right-8 top-4 flex h-14 w-14 items-center justify-center rounded-full border border-white/15 bg-white/10 backdrop-blur-md"
+          class="absolute right-8 top-4 flex h-14 w-14 items-center justify-center rounded-full bg-white/10 backdrop-blur-md"
         >
           <Check :size="24" :stroke-width="2.4" class="text-white" />
         </div>
 
         <!-- Medali 3: Kode PIN -->
         <div
-          class="absolute bottom-12 right-12 flex h-16 w-16 items-center justify-center rounded-full border border-white/15 bg-white/10 backdrop-blur-md"
+          class="absolute bottom-12 right-12 flex h-16 w-16 items-center justify-center rounded-full bg-white/10 backdrop-blur-md"
         >
           <KeyRound :size="24" :stroke-width="1.9" class="text-[#FDE68A]" />
         </div>
@@ -164,38 +164,30 @@ async function submit() {
         </p>
       </div>
 
-      <!-- Lembar putih utama -->
-      <div class="flex flex-1 flex-col justify-between rounded-t-[28px] bg-surface px-5 pb-7 pt-2">
+      <!-- Lembar putih utama (tanpa outline/border) -->
+      <div class="flex flex-1 flex-col justify-between rounded-t-[28px] bg-surface px-5 pb-7 pt-5">
         <div>
-          <!-- Tab garis bawah: Beswan / Pengurus BPH -->
-          <div class="grid grid-cols-2 border-b border-hairline">
+          <!-- Pemilih peran bersih tanpa garis tepi -->
+          <div class="grid grid-cols-2 gap-1 rounded-full bg-canvas p-1">
             <button
               type="button"
-              class="ds-tap relative py-3.5 text-center text-body font-semibold transition-colors"
-              :class="roleTab === 'beswan' ? 'text-text-primary' : 'text-text-muted'"
+              class="ds-tap rounded-full py-2.5 text-center text-body font-semibold transition-colors"
+              :class="roleTab === 'beswan' ? 'bg-surface text-text-primary shadow-sm' : 'text-text-muted'"
               @click="roleTab = 'beswan'"
             >
               Beswan
-              <span
-                v-if="roleTab === 'beswan'"
-                class="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-ink"
-              />
             </button>
             <button
               type="button"
-              class="ds-tap relative py-3.5 text-center text-body font-semibold transition-colors"
-              :class="roleTab === 'bph' ? 'text-text-primary' : 'text-text-muted'"
+              class="ds-tap rounded-full py-2.5 text-center text-body font-semibold transition-colors"
+              :class="roleTab === 'bph' ? 'bg-surface text-text-primary shadow-sm' : 'text-text-muted'"
               @click="roleTab = 'bph'"
             >
               Pengurus BPH
-              <span
-                v-if="roleTab === 'bph'"
-                class="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-ink"
-              />
             </button>
           </div>
 
-          <!-- Form -->
+          <!-- Form (memakai ds-input tanpa outline) -->
           <form class="mt-6 space-y-4" @submit.prevent="submit">
             <div>
               <label for="noreg" class="mb-1.5 block text-caption font-semibold text-text-primary">
@@ -209,7 +201,7 @@ async function submit() {
                 autocomplete="username"
                 required
                 :placeholder="roleTab === 'bph' ? 'Nomor registrasi pengurus BPH' : 'Contoh: KSE-2025-001'"
-                class="w-full rounded-[14px] border border-hairline bg-surface px-4 py-3.5 text-body text-text-primary placeholder:text-text-muted/70 focus:border-emerald focus:outline-none"
+                class="ds-input"
               >
             </div>
 
@@ -225,7 +217,7 @@ async function submit() {
                   autocomplete="current-password"
                   required
                   placeholder="Masukkan kata sandi"
-                  class="w-full rounded-[14px] border border-hairline bg-canvas/60 px-4 py-3.5 pr-12 text-body text-text-primary placeholder:text-text-muted/70 focus:border-emerald focus:bg-surface focus:outline-none"
+                  class="ds-input pr-12"
                 >
                 <button
                   type="button"
@@ -240,24 +232,28 @@ async function submit() {
 
             <button
               type="submit"
-              class="ds-tap mt-3 flex h-[52px] w-full items-center justify-center rounded-full bg-[#34D399] text-body font-bold text-ink disabled:opacity-60"
+              class="ds-tap mt-2 flex h-[52px] w-full items-center justify-center rounded-full bg-[#34D399] text-body font-bold text-ink disabled:opacity-60"
               :disabled="loading"
             >
               <template v-if="loading">Memproses…</template>
               <template v-else>Masuk</template>
             </button>
           </form>
+
+          <p class="mt-5 text-center text-caption text-text-muted">
+            Lupa kata sandi?
+            <button
+              type="button"
+              class="font-semibold text-emerald-deep"
+              @click="showHelp = true"
+            >
+              Hubungi Sekretaris BPH
+            </button>
+          </p>
         </div>
 
-        <p class="mt-6 text-center text-caption text-text-muted">
-          Lupa kata sandi?
-          <button
-            type="button"
-            class="font-semibold text-emerald-deep"
-            @click="showHelp = true"
-          >
-            Hubungi Sekretaris BPH
-          </button>
+        <p class="mt-6 text-center text-[11px] font-medium text-text-muted">
+          PSKSE UNSRAT · Periode 2026–2027
         </p>
       </div>
     </div>
