@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   IdCard, GraduationCap, Phone, ShieldCheck, LogOut, Download, Share2,
-  Trophy, PieChart, FileText, ShieldAlert, Info,
+  Trophy, PieChart, FileText, ShieldAlert, Info, Code2,
 } from 'lucide-vue-next'
 import { fmtPoints, STATUS_STYLE, type ActivityStatus } from '~/utils/format'
 
@@ -41,6 +41,7 @@ function onPrompt(e: Event) {
 
 const GROUP = { REGULER: 'Beswan Reguler', KOAS_PROFESI: 'Beswan Koas & Profesi' }
 const MEMBER = { PENGURUS: 'Pengurus', MAGANG: 'Magang' }
+const isCreator = computed(() => user.value?.noReg === '10328281')
 </script>
 
 <template>
@@ -66,6 +67,19 @@ const MEMBER = { PENGURUS: 'Pengurus', MAGANG: 'Magang' }
             Status Keaktifan: {{ statusText }}
           </p>
         </div>
+      </div>
+
+      <div
+        v-if="isCreator"
+        class="mt-3.5 flex items-center justify-between gap-2 border-t border-white/10 pt-3"
+      >
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-[#A3F752] px-2.5 py-1 text-[12px] font-bold tracking-tight text-[#111111]">
+          <Code2 :size="13" :stroke-width="2.4" aria-hidden="true" />
+          Software Developer
+        </span>
+        <span class="text-[11px] font-medium text-white/60 truncate">
+          Pengembang Aplikasi
+        </span>
       </div>
     </section>
 
