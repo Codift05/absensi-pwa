@@ -62,47 +62,27 @@ const activeIndex = computed(() => {
       style="background: linear-gradient(to bottom, rgba(234, 240, 236, 0) 0%, rgba(234, 240, 236, 0.5) 28%, rgba(234, 240, 236, 0.94) 52%, #EAF0EC 68%)"
     />
 
-    <!-- Apple Liquid Glass Dock: tepat di atas home indicator & tetap terbaca di atas kartu gelap -->
+    <!-- Dock navigasi matte solid tanpa efek cahaya / kaca -->
     <div class="pointer-events-auto relative">
       <div
-        class="relative grid items-center overflow-hidden rounded-full p-1"
+        class="relative grid items-center overflow-hidden rounded-full bg-[#F3F7F4] p-1"
         :class="isBeswan ? 'grid-cols-5' : 'grid-cols-4'"
         style="
-          background: linear-gradient(165deg, rgba(255, 255, 255, 0.62) 0%, rgba(240, 249, 245, 0.42) 50%, rgba(255, 255, 255, 0.54) 100%);
-          backdrop-filter: blur(14px) saturate(185%) contrast(1.04);
-          -webkit-backdrop-filter: blur(14px) saturate(185%) contrast(1.04);
-          border: 1px solid rgba(255, 255, 255, 0.85);
-          box-shadow:
-            0 0 0 0.5px rgba(17, 24, 39, 0.08),
-            inset 0 2px 3px rgba(255, 255, 255, 0.95),
-            inset 0 -3px 6px rgba(16, 185, 129, 0.12),
-            inset 0 -1px 2px rgba(255, 255, 255, 0.75),
-            0 8px 24px -6px rgba(17, 24, 39, 0.14);
+          border: 1px solid #E1E9E4;
+          box-shadow: 0 2px 10px rgba(17, 24, 39, 0.06);
         "
       >
-        <!-- Kilau refraksi kaca di tepi atas & bawah -->
-        <span
-          aria-hidden="true"
-          class="pointer-events-none absolute inset-x-6 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-white to-transparent opacity-95"
-        />
-        <span
-          aria-hidden="true"
-          class="pointer-events-none absolute inset-x-8 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-emerald/35 to-transparent"
-        />
-
-        <!-- Pil aktif ringan (tanpa nested backdrop-filter agar geser 60/120fps <= 100ms) -->
+        <!-- Pil aktif flat solid -->
         <span
           v-show="!isBeswan || !isScanActive"
           aria-hidden="true"
-          class="pointer-events-none absolute top-1 bottom-1 left-1 rounded-full"
+          class="pointer-events-none absolute top-1 bottom-1 left-1 rounded-full bg-white"
           :style="{
             width: `calc((100% - 8px) / ${slotCount})`,
             transform: `translateX(${activeIndex * 100}%)`,
             willChange: 'transform',
             transition: 'transform 100ms cubic-bezier(0.23, 1, 0.32, 1)',
-            background: 'linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(242, 248, 245, 0.92) 100%)',
-            border: '1px solid rgba(255, 255, 255, 0.95)',
-            boxShadow: 'inset 0 1.5px 1px rgba(255, 255, 255, 1), 0 3px 10px -2px rgba(17, 24, 39, 0.14)',
+            boxShadow: '0 1px 3px rgba(17, 24, 39, 0.08)',
           }"
         />
 
@@ -196,7 +176,7 @@ const activeIndex = computed(() => {
       <NuxtLink
         v-if="isBeswan"
         to="/scan"
-        class="ds-tap absolute left-1/2 top-1/2 z-20 flex h-[54px] w-[54px] -translate-x-1/2 -translate-y-[62%] items-center justify-center rounded-full ring-[3.5px] ring-white/90 shadow-[0_8px_20px_-4px_rgba(17,24,39,0.35)] transition-transform duration-100"
+        class="ds-tap absolute left-1/2 top-1/2 z-20 flex h-[54px] w-[54px] -translate-x-1/2 -translate-y-[62%] items-center justify-center rounded-full ring-[3.5px] ring-[#F3F7F4] shadow-[0_4px_12px_rgba(17,24,39,0.16)] transition-transform duration-100"
         :class="isScanActive ? 'bg-[#A3F752] text-[#111111]' : 'bg-ink text-[#A3F752]'"
         aria-label="Scan QR atau masukkan PIN presensi"
       >
