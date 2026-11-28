@@ -15,15 +15,14 @@ const showNav = computed(() => route.path !== '/login')
 <template>
   <div class="flex h-dvh w-full items-start justify-center overflow-hidden">
     <div
-      class="relative w-full max-w-[430px] overflow-hidden bg-canvas
+      class="relative flex w-full max-w-[430px] flex-col overflow-hidden bg-canvas pt-safe
              h-dvh sm:my-6 sm:h-[min(860px,calc(100dvh-3rem))]
              sm:rounded-[36px] sm:shadow-[0_24px_60px_-20px_rgb(17_24_39_/_0.18)]"
     >
-      <!-- Satu-satunya area yang menggulir. overflow-x dikunci agar layar yang
-           sedang bergeser masuk tidak memunculkan bilah gulir mendatar. -->
+      <!-- Satu-satunya area yang menggulir; overscroll-none menahan rubber-band bounce di iOS PWA. -->
       <div
         data-app-scroll
-        class="h-full overflow-y-auto overflow-x-hidden overscroll-contain no-scrollbar"
+        class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-none no-scrollbar"
       >
         <main class="relative min-h-full">
           <slot />

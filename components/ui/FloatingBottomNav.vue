@@ -39,12 +39,13 @@ const activeIndex = computed(() => {
 
 <template>
   <nav
-    class="absolute left-0 right-0 bottom-0 z-40 px-4 pb-safe pointer-events-none"
+    class="absolute left-0 right-0 bottom-0 z-40 px-4 pointer-events-none"
+    style="padding-bottom: max(10px, env(safe-area-inset-bottom))"
     aria-label="Navigasi utama"
   >
-    <!-- Apple Liquid Glass Dock: bening optik (opacity rendah + blur 10px + rim refraktif) -->
+    <!-- Apple Liquid Glass Dock: tepat di atas home indicator tanpa jarak berlebih -->
     <div
-      class="pointer-events-auto relative mb-3 grid grid-cols-4 items-center overflow-hidden rounded-full p-1"
+      class="pointer-events-auto relative grid grid-cols-4 items-center overflow-hidden rounded-full p-1"
       style="
         background: linear-gradient(165deg, rgba(255, 255, 255, 0.36) 0%, rgba(236, 253, 245, 0.14) 50%, rgba(255, 255, 255, 0.26) 100%);
         backdrop-filter: blur(10px) saturate(185%) contrast(1.05);

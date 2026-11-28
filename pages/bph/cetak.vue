@@ -19,7 +19,7 @@ const STATUS_COLOR: Record<string, string> = { HIJAU: '#047857', KUNING: '#B4530
 </script>
 
 <template>
-  <div class="min-h-dvh bg-canvas py-6">
+  <div class="min-h-dvh bg-canvas pt-safe py-5">
     <!-- Bilah aksi (tidak ikut tercetak) -->
     <div class="no-print mx-auto mb-5 flex max-w-[820px] items-center justify-between gap-3 px-5">
       <NuxtLink to="/bph/laporan" class="ds-btn-ghost ds-tap">

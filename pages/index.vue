@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   QrCode, KeyRound, MapPin, Clock, CalendarDays, CheckCircle2,
-  LayoutDashboard, ArrowUpRight, ChevronRight, Trophy, PieChart, FileText, ShieldAlert,
+  LayoutDashboard, ArrowUpRight, ChevronRight, Trophy, PieChart, FileText, ShieldAlert, X,
 } from 'lucide-vue-next'
 import { fmtPoints, greeting, type ActivityStatus } from '~/utils/format'
 
@@ -12,7 +12,23 @@ const { data, refresh, pending, error } = await useFetch('/api/beswan/summary', 
 
 const recap = computed(() => data.value?.recap)
 const active = computed(() => data.value?.activeEvents?.filter(e => e.myStatus !== 'HADIR') ?? [])
-const done = computed(() => data.value?.activeEvents?.filter(e => e.myStatus === 'HADIR') ?? [])
+
+// Sembunyikan kartu "sudah presensi" dari Beranda saja (data tetap utuh di Riwayat)
+const DISMISS_KEY = 'pskse:dismissed-done'
+const dismissedIds = ref<string[]>([])
+const visibleDone = computed(() =>
+  (data.value?.activeEvents?.filter(e => e.myStatus === 'HADIR') ?? [])
+    .filter(e => !dismissedIds.value.includes(e.id)),
+)
+
+function dismissDone(id: string) {
+  if (!dismissedIds.value.includes(id)) {
+    dismissedIds.value = [...dismissedIds.value, id]
+    if (import.meta.client) {
+      try { localStorage.setItem(DISMISS_KEY, JSON.stringify(dismissedIds.value)) } catch {}
+    }
+  }
+}
 
 const chartItems = computed(() =>
   (data.value?.chart ?? []).map(c => ({
@@ -42,7 +58,13 @@ const statusLabel = computed(() => {
   return st === 'HIJAU' ? 'Hijau · Aman' : st === 'KUNING' ? 'Kuning · Perhatian' : 'Merah · Kritis'
 })
 
-onMounted(() => document.addEventListener('visibilitychange', onVisible))
+onMounted(() => {
+  try {
+    const raw = localStorage.getItem(DISMISS_KEY)
+    if (raw) dismissedIds.value = JSON.parse(raw)
+  } catch {}
+  document.addEventListener('visibilitychange', onVisible)
+})
 onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
 function onVisible() {
   if (document.visibilityState === 'visible') refresh()
@@ -166,20 +188,33 @@ function onVisible() {
         </div>
       </section>
 
-      <!-- Sudah presensi pada agenda terbuka -->
+      <!-- Sudah presensi pada agenda terbuka (tanpa outline & lingkaran, bisa ditutup dari Beranda) -->
       <div
-        v-for="ev in done"
-        :key="`done-${ev.id}`"
-        class="ds-card mb-3.5 flex items-center gap-3 p-4 ring-1 ring-emerald/25"
+        v-if="visibleDone.length"
+        class="ds-card mb-3 divide-y divide-hairline overflow-hidden"
+        style="border-radius: 20px"
       >
-        <span class="ds-icon-pill bg-tint text-emerald-deep" aria-hidden="true">
-          <CheckCircle2 :size="20" :stroke-width="2.2" />
-        </span>
-        <div class="min-w-0 flex-1">
-          <p class="text-h2 font-semibold text-text-primary truncate">{{ ev.title }}</p>
-          <p class="text-caption text-text-muted">
-            Presensi tercatat {{ ev.myClock }} WITA · {{ fmtPoints(ev.myPoints ?? 0) }} poin
-          </p>
+        <div
+          v-for="ev in visibleDone"
+          :key="`done-${ev.id}`"
+          class="flex items-center gap-3 px-4 py-3"
+        >
+          <CheckCircle2 :size="18" :stroke-width="2" class="shrink-0 text-emerald-deep" aria-hidden="true" />
+          <div class="min-w-0 flex-1">
+            <p class="text-body font-semibold text-text-primary truncate">{{ ev.title }}</p>
+            <p class="text-caption text-text-muted">
+              Presensi tercatat {{ ev.myClock }} WITA · {{ fmtPoints(ev.myPoints ?? 0) }} pt
+            </p>
+          </div>
+          <button
+            type="button"
+            class="ds-tap flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-text-muted hover:text-ink"
+            aria-label="Sembunyikan dari beranda"
+            title="Sembunyikan (tetap tersimpan di Riwayat)"
+            @click="dismissDone(ev.id)"
+          >
+            <X :size="15" :stroke-width="2.2" />
+          </button>
         </div>
       </div>
 
