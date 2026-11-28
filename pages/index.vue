@@ -16,9 +16,12 @@ const { data, refresh, pending, error } = await useFetch('/api/beswan/summary', 
 const recap = computed(() => data.value?.recap)
 const active = computed(() => data.value?.activeEvents?.filter(e => e.myStatus !== 'HADIR') ?? [])
 
-// Sembunyikan kartu "sudah presensi" dari Beranda saja (data tetap utuh di Riwayat)
+// Sembunyikan kartu "sudah presensi" dari Beranda saja (pakai cookie agar SSR tidak berkedip)
 const DISMISS_KEY = 'pskse:dismissed-done'
-const dismissedIds = ref<string[]>([])
+const dismissedIds = useCookie<string[]>('pskse_dismissed_done', {
+  default: () => [],
+  maxAge: 60 * 60 * 24 * 180,
+})
 const visibleDone = computed(() =>
   (data.value?.activeEvents?.filter(e => e.myStatus === 'HADIR') ?? [])
     .filter(e => !dismissedIds.value.includes(e.id)),
@@ -27,9 +30,6 @@ const visibleDone = computed(() =>
 function dismissDone(id: string) {
   if (!dismissedIds.value.includes(id)) {
     dismissedIds.value = [...dismissedIds.value, id]
-    if (import.meta.client) {
-      try { localStorage.setItem(DISMISS_KEY, JSON.stringify(dismissedIds.value)) } catch {}
-    }
   }
 }
 
@@ -64,7 +64,13 @@ const statusLabel = computed(() => {
 onMounted(() => {
   try {
     const raw = localStorage.getItem(DISMISS_KEY)
-    if (raw) dismissedIds.value = JSON.parse(raw)
+    if (raw) {
+      const legacy: string[] = JSON.parse(raw)
+      if (legacy.length) {
+        dismissedIds.value = Array.from(new Set([...dismissedIds.value, ...legacy]))
+      }
+      localStorage.removeItem(DISMISS_KEY)
+    }
   } catch {}
   if (data.value) refresh()
   document.addEventListener('visibilitychange', onVisible)
