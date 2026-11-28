@@ -23,8 +23,9 @@ export default defineNuxtConfig({
         { name: 'apple-mobile-web-app-title', content: 'Absen PSKSE' },
       ],
       link: [
-        { rel: 'icon', type: 'image/svg+xml', href: '/icon.svg' },
-        { rel: 'apple-touch-icon', href: '/icon-180.png' },
+        { rel: 'icon', type: 'image/svg+xml', href: '/icon.svg?v=2' },
+        { rel: 'icon', type: 'image/png', sizes: '192x192', href: '/icon-192.png?v=2' },
+        { rel: 'apple-touch-icon', href: '/icon-180.png?v=2' },
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         {
