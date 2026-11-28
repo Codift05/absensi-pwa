@@ -77,22 +77,15 @@ function onVisible() {
 
 <template>
   <UiScreen>
-    <!-- Header menyatu mulus sampai ke atas status bar tanpa garis putus -->
-    <header class="relative -mx-4 -mt-[env(safe-area-inset-top,0px)] px-4 pb-3" style="padding-top: calc(env(safe-area-inset-top, 0px) + 14px); background: radial-gradient(ellipse 90% 80% at 85% 0%, rgba(245, 158, 11, 0.14), transparent 65%), radial-gradient(ellipse 80% 90% at 15% 0%, rgba(16, 185, 129, 0.12), transparent 70%)">
+    <!-- Header polos menyatu mulus sampai ke atas status bar (tanpa gradasi) -->
+    <header class="relative -mx-4 -mt-[env(safe-area-inset-top,0px)] bg-canvas px-4 pb-3" style="padding-top: calc(env(safe-area-inset-top, 0px) + 14px)">
       <div class="flex items-center gap-3">
         <NuxtLink
           to="/profil"
-          class="ds-tap block h-[38px] w-[38px] shrink-0 overflow-hidden rounded-full"
+          class="ds-tap flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-[#A3F752] text-[14px] font-extrabold text-[#111111]"
           aria-label="Profil Beswan"
         >
-          <img
-            src="/illustrations/avatar-default.webp"
-            alt="Avatar profil"
-            width="38"
-            height="38"
-            decoding="async"
-            class="h-full w-full object-cover"
-          >
+          {{ ((user?.fullName ?? 'B').trim()[0] || 'B').toUpperCase() }}
         </NuxtLink>
 
         <div class="min-w-0 flex-1">
@@ -127,129 +120,122 @@ function onVisible() {
     <UiLoadingBlock v-else-if="pending && !data" what="ringkasan keaktifan" :rows="2" class="mb-4" />
 
     <template v-else>
-      <!-- Hero Card Mesh Gradient: Agenda Aktif (Presensi Dibuka)
-
-           Presensi adalah aksi utama aplikasi ini, jadi seluruh kartu menjadi
-           area sentuhnya (lihat tombol panah di bawah). Tombol panah tetap
-           ada sebagai penanda visual, dan tombol PIN diangkat di atas lapisan
-           sentuh itu supaya tetap bisa dipilih sendiri. -->
+      <!-- Kartu Terpadu: Agenda Aktif (#A3F752 + #111111, tanpa gradasi) + Riwayat Hari Ini -->
       <section
-        v-for="ev in active"
-        :key="ev.id"
-        class="ds-rise relative mb-3 overflow-hidden p-4 text-white"
-        style="border-radius: 24px; background: radial-gradient(circle at 12% 90%, #D97706 0%, transparent 48%), radial-gradient(circle at 88% 12%, #0EA5A4 0%, transparent 55%), linear-gradient(135deg, #065F46 0%, #047857 52%, #0F766E 100%)"
+        v-if="active.length || visibleDone.length"
+        class="ds-rise mb-3 overflow-hidden bg-surface"
+        style="border-radius: 24px"
       >
-        <div class="flex items-center justify-between">
-          <span class="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25 backdrop-blur-sm">
-            <QrCode :size="16" :stroke-width="2" aria-hidden="true" />
-          </span>
+        <div
+          v-for="ev in active"
+          :key="ev.id"
+          class="relative bg-[#A3F752] p-4 text-[#111111]"
+        >
+          <div class="flex items-center justify-between">
+            <span class="flex h-9 w-9 items-center justify-center rounded-full bg-[#111111]/10 text-[#111111]">
+              <QrCode :size="16" :stroke-width="2" aria-hidden="true" />
+            </span>
 
-          <div class="flex items-center gap-1.5">
-            <NuxtLink
-              to="/scan?mode=pin"
-              class="ds-tap relative z-10 inline-flex h-9 items-center gap-1 rounded-full bg-white/15 px-3 text-caption font-semibold text-white ring-1 ring-white/25 backdrop-blur-sm"
-              aria-label="Gunakan PIN 6 Digit"
-            >
-              <KeyRound :size="13" :stroke-width="2.2" aria-hidden="true" /> PIN
-            </NuxtLink>
-            <!-- after:inset-0 membentangkan area sentuh tautan ini ke seluruh
-                 kartu, sehingga sasarannya jauh lebih besar dari 36px tanpa
-                 mengubah tampilan sama sekali. -->
-            <NuxtLink
-              to="/scan"
-              class="ds-tap flex h-9 w-9 items-center justify-center rounded-full bg-white text-ink shadow-sm
-                     after:absolute after:inset-0 after:rounded-[24px] after:content-['']"
-              aria-label="Scan QR Sekarang"
-            >
-              <ArrowUpRight :size="16" :stroke-width="2.2" aria-hidden="true" />
-            </NuxtLink>
+            <div class="flex items-center gap-1.5">
+              <NuxtLink
+                to="/scan?mode=pin"
+                class="ds-tap relative z-10 inline-flex h-9 items-center gap-1 rounded-full bg-[#111111]/10 px-3 text-caption font-semibold text-[#111111]"
+                aria-label="Gunakan PIN 6 Digit"
+              >
+                <KeyRound :size="13" :stroke-width="2.2" aria-hidden="true" /> PIN
+              </NuxtLink>
+              <NuxtLink
+                to="/scan"
+                class="ds-tap flex h-9 w-9 items-center justify-center rounded-full bg-[#111111] text-white
+                       after:absolute after:inset-0 after:content-['']"
+                aria-label="Scan QR Sekarang"
+              >
+                <ArrowUpRight :size="16" :stroke-width="2.2" aria-hidden="true" />
+              </NuxtLink>
+            </div>
+          </div>
+
+          <p class="mt-3 text-caption font-semibold text-[#111111]/75">
+            Presensi dibuka · +{{ ev.basePoints }} poin
+          </p>
+          <h2 class="mt-0.5 text-[18px] font-extrabold leading-snug text-[#111111]">
+            {{ ev.title }}
+          </h2>
+
+          <div class="mt-3 flex items-end justify-between gap-3">
+            <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption font-medium text-[#111111]/80">
+              <span class="inline-flex items-center gap-1">
+                <Clock :size="12" :stroke-width="2" aria-hidden="true" /> {{ ev.startTime.slice(0, 5) }} WITA
+              </span>
+              <span v-if="ev.location" class="inline-flex items-center gap-1 truncate">
+                <MapPin :size="12" :stroke-width="2" aria-hidden="true" /> {{ ev.location }}
+              </span>
+            </p>
+
+            <div class="flex shrink-0 items-center gap-1" aria-hidden="true">
+              <span class="h-1.5 w-1.5 rounded-full bg-[#111111]/25" />
+              <span class="h-2 w-2 rounded-full bg-[#111111]/45" />
+              <span class="h-2.5 w-2.5 rounded-full bg-[#111111]/70" />
+              <span class="h-3 w-3 rounded-full bg-[#111111]" />
+            </div>
           </div>
         </div>
 
-        <p class="mt-3 text-caption font-medium text-white/80">
-          Presensi dibuka · +{{ ev.basePoints }} poin
-        </p>
-        <h2 class="mt-0.5 text-[18px] font-bold leading-snug text-white">
-          {{ ev.title }}
-        </h2>
-
-        <div class="mt-3 flex items-end justify-between gap-3">
-          <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-white/85">
-            <span class="inline-flex items-center gap-1">
-              <Clock :size="12" :stroke-width="2" aria-hidden="true" /> {{ ev.startTime.slice(0, 5) }} WITA
-            </span>
-            <span v-if="ev.location" class="inline-flex items-center gap-1 truncate">
-              <MapPin :size="12" :stroke-width="2" aria-hidden="true" /> {{ ev.location }}
-            </span>
-          </p>
-
-          <div class="flex shrink-0 items-center gap-1" aria-hidden="true">
-            <span class="h-1.5 w-1.5 rounded-full bg-white/40" />
-            <span class="h-2 w-2 rounded-full bg-white/60" />
-            <span class="h-2.5 w-2.5 rounded-full bg-white/80" />
-            <span class="h-3 w-3 rounded-full bg-white" />
+        <!-- Sudah presensi pada agenda terbuka (menyatu di kartu yang sama, bisa ditutup dari Beranda) -->
+        <div v-if="visibleDone.length" class="divide-y divide-hairline">
+          <div
+            v-for="ev in visibleDone"
+            :key="`done-${ev.id}`"
+            class="flex items-center gap-3 px-4 py-3"
+          >
+            <CheckCircle2 :size="18" :stroke-width="2" class="shrink-0 text-[#111111]" aria-hidden="true" />
+            <div class="min-w-0 flex-1">
+              <p class="text-body font-semibold text-[#111111] truncate">{{ ev.title }}</p>
+              <p class="text-caption text-text-muted">
+                Presensi tercatat {{ ev.myClock }} WITA · {{ fmtPoints(ev.myPoints ?? 0) }} pt
+              </p>
+            </div>
+            <button
+              type="button"
+              class="ds-tap flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-text-muted hover:text-[#111111]"
+              aria-label="Sembunyikan dari beranda"
+              title="Sembunyikan (tetap tersimpan di Riwayat)"
+              @click="dismissDone(ev.id)"
+            >
+              <X :size="15" :stroke-width="2.2" />
+            </button>
           </div>
         </div>
       </section>
 
-      <!-- Sudah presensi pada agenda terbuka (tanpa outline & lingkaran, bisa ditutup dari Beranda) -->
-      <div
-        v-if="visibleDone.length"
-        class="ds-card mb-3 divide-y divide-hairline overflow-hidden"
-        style="border-radius: 20px"
-      >
-        <div
-          v-for="ev in visibleDone"
-          :key="`done-${ev.id}`"
-          class="flex items-center gap-3 px-4 py-3"
-        >
-          <CheckCircle2 :size="18" :stroke-width="2" class="shrink-0 text-emerald-deep" aria-hidden="true" />
-          <div class="min-w-0 flex-1">
-            <p class="text-body font-semibold text-text-primary truncate">{{ ev.title }}</p>
-            <p class="text-caption text-text-muted">
-              Presensi tercatat {{ ev.myClock }} WITA · {{ fmtPoints(ev.myPoints ?? 0) }} pt
-            </p>
-          </div>
-          <button
-            type="button"
-            class="ds-tap flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-text-muted hover:text-ink"
-            aria-label="Sembunyikan dari beranda"
-            title="Sembunyikan (tetap tersimpan di Riwayat)"
-            @click="dismissDone(ev.id)"
-          >
-            <X :size="15" :stroke-width="2.2" />
-          </button>
-        </div>
-      </div>
-
-      <!-- Jika belum ada agenda dibuka, tampilkan Hero Status Kehadiran bergaya mesh gradient -->
+      <!-- Jika belum ada agenda dibuka, tampilkan Hero Status Kehadiran (#A3F752 + #111111, tanpa gradasi) -->
       <section
         v-if="!data?.activeEvents?.length && recap"
-        class="ds-rise mb-3 overflow-hidden p-4 text-white"
-        style="border-radius: 24px; background: radial-gradient(circle at 12% 90%, #D97706 0%, transparent 48%), radial-gradient(circle at 88% 12%, #0EA5A4 0%, transparent 55%), linear-gradient(135deg, #065F46 0%, #047857 52%, #0F766E 100%)"
+        class="ds-rise mb-3 overflow-hidden bg-[#A3F752] p-4 text-[#111111]"
+        style="border-radius: 24px"
       >
         <div class="flex items-center justify-between">
-          <span class="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25">
+          <span class="flex h-9 w-9 items-center justify-center rounded-full bg-[#111111]/10 text-[#111111]">
             <CalendarDays :size="16" :stroke-width="2" aria-hidden="true" />
           </span>
           <NuxtLink
             to="/riwayat"
-            class="ds-tap flex h-9 w-9 items-center justify-center rounded-full bg-white text-ink shadow-sm"
+            class="ds-tap flex h-9 w-9 items-center justify-center rounded-full bg-[#111111] text-white"
             aria-label="Lihat Riwayat Presensi"
           >
             <ArrowUpRight :size="16" :stroke-width="2.2" aria-hidden="true" />
           </NuxtLink>
         </div>
-        <p class="mt-3 text-caption font-medium text-white/80">Tingkat Kehadiran · {{ statusLabel }}</p>
+        <p class="mt-3 text-caption font-semibold text-[#111111]/75">Tingkat Kehadiran · {{ statusLabel }}</p>
         <div class="mt-1 flex items-end justify-between gap-3">
-          <p class="text-[28px] font-extrabold leading-none tabular-nums">
-            {{ fmtPoints(recap.attendancePercent) }}<span class="text-body font-semibold text-white/80">%</span>
+          <p class="text-[28px] font-extrabold leading-none tabular-nums text-[#111111]">
+            {{ fmtPoints(recap.attendancePercent) }}<span class="text-body font-semibold text-[#111111]/75">%</span>
           </p>
           <div class="flex items-center gap-1 pb-0.5" aria-hidden="true">
-            <span class="h-1.5 w-1.5 rounded-full bg-white/40" />
-            <span class="h-2 w-2 rounded-full bg-white/60" />
-            <span class="h-2.5 w-2.5 rounded-full bg-white/80" />
-            <span class="h-3 w-3 rounded-full bg-white" />
+            <span class="h-1.5 w-1.5 rounded-full bg-[#111111]/25" />
+            <span class="h-2 w-2 rounded-full bg-[#111111]/45" />
+            <span class="h-2.5 w-2.5 rounded-full bg-[#111111]/70" />
+            <span class="h-3 w-3 rounded-full bg-[#111111]" />
           </div>
         </div>
       </section>
