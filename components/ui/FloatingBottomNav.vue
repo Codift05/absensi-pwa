@@ -52,14 +52,14 @@ const activeIndex = computed(() => {
 <template>
   <nav
     class="absolute left-0 right-0 bottom-0 z-40 px-4 pointer-events-none"
-    style="padding-bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 18px))"
+    style="padding-bottom: max(4px, calc(env(safe-area-inset-bottom, 0px) - 28px))"
     aria-label="Navigasi utama"
   >
-    <!-- Penutup lembut bertahap tanpa garis putus agar kartu scroll tidak mengintip di bawah dock -->
+    <!-- Layer background penuh sampai melewati bezel bawah agar tidak ada sekat warna -->
     <div
       aria-hidden="true"
-      class="pointer-events-none absolute inset-x-0 -top-4 bottom-0"
-      style="background: linear-gradient(to bottom, rgba(234, 240, 236, 0) 0%, rgba(234, 240, 236, 0.45) 38%, rgba(234, 240, 236, 0.88) 68%, #EAF0EC 88%)"
+      class="pointer-events-none absolute inset-x-0 -top-4 -bottom-24"
+      style="background: linear-gradient(to bottom, rgba(234, 240, 236, 0) 0%, rgba(234, 240, 236, 0.5) 28%, rgba(234, 240, 236, 0.94) 52%, #EAF0EC 68%)"
     />
 
     <!-- Apple Liquid Glass Dock: tepat di atas home indicator & tetap terbaca di atas kartu gelap -->

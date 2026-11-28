@@ -44,11 +44,26 @@ async function submit() {
 
 <template>
   <UiScreen :with-nav="false" :flush="true">
+    <!-- Layer background penuh ala Canva di mobile agar menyatu melewati status bar & bezel bawah tanpa sekat -->
+    <Teleport to="body">
+      <div
+        v-if="step === 'intro'"
+        aria-hidden="true"
+        class="pointer-events-none fixed -inset-y-24 inset-x-0 z-0 bg-[#F7F5EE] sm:hidden"
+      />
+      <div
+        v-else
+        aria-hidden="true"
+        class="pointer-events-none fixed -inset-y-24 inset-x-0 z-0 bg-surface sm:hidden"
+      >
+        <div class="h-1/2 bg-ink" />
+      </div>
+    </Teleport>
+
     <!-- HALAMAN PERTAMA: SPLASH MINIMALIS + ARROW NEXT DI SAMPING -->
     <div
       v-if="step === 'intro'"
-      class="flex min-h-full flex-1 flex-col justify-between bg-[#F7F5EE] px-6 pt-safe"
-      style="padding-bottom: max(28px, calc(env(safe-area-inset-bottom, 0px) + 12px))"
+      class="flex min-h-full flex-1 flex-col justify-between bg-[#F7F5EE] px-6 pb-8 pt-safe"
     >
       <div />
 
@@ -106,10 +121,7 @@ async function submit() {
       </div>
 
       <!-- Lembar putih utama (tanpa outline/border) -->
-      <div
-        class="flex flex-1 flex-col justify-between rounded-t-[28px] bg-surface px-5 pt-5"
-        style="padding-bottom: max(24px, calc(env(safe-area-inset-bottom, 0px) + 10px))"
-      >
+      <div class="flex flex-1 flex-col justify-between rounded-t-[28px] bg-surface px-5 pb-7 pt-5">
         <div>
           <!-- Pemilih peran bersih tanpa garis tepi -->
           <div class="grid grid-cols-2 gap-1 rounded-full bg-canvas p-1">

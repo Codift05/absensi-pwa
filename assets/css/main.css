@@ -79,7 +79,7 @@
 /* --- Kanvas aplikasi (tahan bounce iOS agar terasa seperti native app) --- */
 html,
 body {
-  height: 100dvh;
+  height: 100%;
   overflow: hidden;
   background-color: var(--color-canvas);
   color: var(--color-text-primary);
@@ -90,14 +90,15 @@ body {
 }
 
 body {
-  /* Kanvas netral di belakang bingkai ponsel saat dibuka lewat desktop */
-  background-image: radial-gradient(circle at 50% 0%, #DCEBE3 0%, #E4EBE7 55%, #DFE6E2 100%);
-  background-attachment: fixed;
   min-height: 100dvh;
 }
 
-.pwa-root {
-  height: 100dvh;
+@media (min-width: 640px) {
+  body {
+    /* Kanvas netral di belakang bingkai ponsel saat dibuka lewat desktop */
+    background-image: radial-gradient(circle at 50% 0%, #DCEBE3 0%, #E4EBE7 55%, #DFE6E2 100%);
+    background-attachment: fixed;
+  }
 }
 
 /* --- Permukaan browser yang ikut membawa desain --- */

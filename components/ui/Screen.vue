@@ -16,7 +16,7 @@ withDefaults(defineProps<{
   <div
     class="flex grow shrink-0 flex-col"
     :class="[flush ? '' : 'px-4 pt-safe', (withNav || flush) ? '' : 'pb-6']"
-    :style="withNav ? { paddingBottom: 'calc(84px + max(10px, calc(env(safe-area-inset-bottom, 0px) - 18px)))' } : undefined"
+    :style="withNav ? { paddingBottom: 'calc(76px + max(4px, calc(env(safe-area-inset-bottom, 0px) - 28px)))' } : undefined"
   >
     <slot />
   </div>
