@@ -12,3 +12,4 @@ node_modules
 .output
 .seed-password.local
 .taste-skill/
+vercel-env.local.txt
