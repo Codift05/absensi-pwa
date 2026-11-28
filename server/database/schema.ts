@@ -18,6 +18,7 @@ export const roleEnum = pgEnum('role', ['BESWAN', 'BPH'])
 export const eventCategoryEnum = pgEnum('event_category', [
   'YAYASAN_CAMP',
   'YAYASAN_REG',
+  'YAYASAN_OPSIONAL',
   'PAGUYUBAN_OFF',
   'PAGUYUBAN_ON',
   'RAPAT_OFF',

@@ -56,13 +56,14 @@ export interface BeswanRecap {
   spLabel: string
 }
 
-/** Jumlah kegiatan terlaksana (status CLOSED) pada periode. */
+/** Jumlah kegiatan wajib terlaksana (status CLOSED, tidak termasuk kegiatan opsional) pada periode. */
 export async function countClosedEvents(period: PeriodFilter): Promise<number> {
   const db = useDb()
   const rows = await db.execute<{ total: number }>(sql`
     SELECT COUNT(*)::int AS total
     FROM events
     WHERE status = 'CLOSED'
+      AND category <> 'YAYASAN_OPSIONAL'
       ${period.from ? sql`AND event_date >= ${period.from}` : sql``}
       ${period.to ? sql`AND event_date <= ${period.to}` : sql``}
   `)

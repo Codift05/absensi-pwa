@@ -15,6 +15,7 @@ const CATEGORIES = [
   { code: 'PAGUYUBAN_ON', short: 'Paguyuban Online', base: 10, alfa: -10 },
   { code: 'RAPAT_OFF', short: 'Rapat Offline', base: 10, alfa: -10 },
   { code: 'RAPAT_ON', short: 'Rapat Online', base: 5, alfa: -10 },
+  { code: 'YAYASAN_OPSIONAL', short: 'Yayasan Opsional (Sukarela)', base: 15, alfa: 0 },
 ] as const
 
 const FILTERS = [
@@ -252,14 +253,22 @@ async function setStatus(id: string, action: 'OPEN' | 'CLOSE') {
               :key="c.code"
               type="button"
               class="ds-tap rounded-2xl px-3 py-2.5 text-left"
-              :class="form.category === c.code ? 'bg-tint' : 'bg-canvas'"
+              :class="[
+                form.category === c.code ? 'bg-tint' : 'bg-canvas',
+                c.alfa === 0 ? 'col-span-2' : '',
+              ]"
               @click="form.category = c.code"
             >
               <span class="block text-caption font-semibold text-text-primary">{{ c.short }}</span>
-              <span class="mt-0.5 block text-caption text-text-muted">+{{ c.base }} · alfa {{ c.alfa }}</span>
+              <span class="mt-0.5 block text-caption text-text-muted">
+                {{ c.alfa === 0 ? `+${c.base} · opsional (tanpa alfa/minus)` : `+${c.base} · alfa ${c.alfa}` }}
+              </span>
             </button>
           </div>
-          <p class="mt-1.5 text-caption text-text-muted">
+          <p v-if="spec.alfa === 0" class="mt-1.5 text-caption text-text-muted">
+            Kegiatan sukarela: peserta yang hadir mendapat <strong>+{{ spec.base }} poin</strong>, yang tidak ikut tidak mendapat poin maupun penalti alfa.
+          </p>
+          <p v-else class="mt-1.5 text-caption text-text-muted">
             Poin dasar <strong>+{{ spec.base }}</strong> dan penalti alfa <strong>{{ spec.alfa }}</strong>
             ditetapkan otomatis sesuai Pasal 13.
           </p>

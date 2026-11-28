@@ -54,22 +54,25 @@ export default defineEventHandler(async (event): Promise<Result> => {
     SELECT COUNT(*)::int AS count FROM ins
   `))[0]?.count ?? 0
 
-  /* --- 2. Tandai ALFA untuk beswan aktif yang belum punya catatan --- */
-  const alfa = readRows<{ count: number }>(await db.execute(sql`
-    WITH ins AS (
-      INSERT INTO attendances (user_id, event_id, status, points_earned)
-      SELECT u.id, ${id}::uuid, 'ALFA', ${ev.alfaPenalty}
-      FROM users u
-      WHERE u.is_active = TRUE
-        AND NOT EXISTS (
-          SELECT 1 FROM attendances a
-          WHERE a.user_id = u.id AND a.event_id = ${id}::uuid
-        )
-      ON CONFLICT (user_id, event_id) DO NOTHING
-      RETURNING 1
-    )
-    SELECT COUNT(*)::int AS count FROM ins
-  `))[0]?.count ?? 0
+  /* --- 2. Tandai ALFA untuk beswan aktif yang belum punya catatan (lewati untuk kegiatan opsional) --- */
+  const isOptional = ev.category === 'YAYASAN_OPSIONAL' || ev.alfaPenalty === 0
+  const alfa = isOptional
+    ? 0
+    : readRows<{ count: number }>(await db.execute(sql`
+      WITH ins AS (
+        INSERT INTO attendances (user_id, event_id, status, points_earned)
+        SELECT u.id, ${id}::uuid, 'ALFA', ${ev.alfaPenalty}
+        FROM users u
+        WHERE u.is_active = TRUE
+          AND NOT EXISTS (
+            SELECT 1 FROM attendances a
+            WHERE a.user_id = u.id AND a.event_id = ${id}::uuid
+          )
+        ON CONFLICT (user_id, event_id) DO NOTHING
+        RETURNING 1
+      )
+      SELECT COUNT(*)::int AS count FROM ins
+    `))[0]?.count ?? 0
 
   await db.update(schema.events)
     .set({ status: 'CLOSED', closedAt: new Date() })

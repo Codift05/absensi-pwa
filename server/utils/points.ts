@@ -4,7 +4,7 @@
    =========================================================================== */
 
 export type EventCategory =
-  | 'YAYASAN_CAMP' | 'YAYASAN_REG'
+  | 'YAYASAN_CAMP' | 'YAYASAN_REG' | 'YAYASAN_OPSIONAL'
   | 'PAGUYUBAN_OFF' | 'PAGUYUBAN_ON'
   | 'RAPAT_OFF' | 'RAPAT_ON'
 
@@ -29,6 +29,10 @@ export const CATEGORY_MATRIX: Record<EventCategory, CategorySpec> = {
   YAYASAN_REG: {
     code: 'YAYASAN_REG', base: 20, alfa: -15, izin: 0,
     label: 'Kegiatan atau Rapat Yayasan KSE & Donatur', short: 'Yayasan Reguler',
+  },
+  YAYASAN_OPSIONAL: {
+    code: 'YAYASAN_OPSIONAL', base: 15, alfa: 0, izin: 0,
+    label: 'Kegiatan Opsional Yayasan / Umum (Sukarela)', short: 'Yayasan Opsional',
   },
   PAGUYUBAN_OFF: {
     code: 'PAGUYUBAN_OFF', base: 15, alfa: -10, izin: 0,
@@ -162,7 +166,7 @@ export const STATUS_META: Record<ActivityStatus, { label: string; desc: string; 
  */
 export function attendancePercentage(hadir: number, izin: number, totalEvents: number): number {
   if (totalEvents <= 0) return 0
-  return round1(((hadir + izin) / totalEvents) * 100)
+  return Math.min(100, round1(((hadir + izin) / totalEvents) * 100))
 }
 
 /* ---------------------------------------------------------------------------
