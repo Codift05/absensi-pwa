@@ -25,6 +25,7 @@ const installed = ref(false)
 onMounted(() => {
   isIos.value = /iphone|ipad|ipod/i.test(navigator.userAgent)
   installed.value = window.matchMedia('(display-mode: standalone)').matches
+    || window.matchMedia('(display-mode: fullscreen)').matches
   window.addEventListener('beforeinstallprompt', onPrompt)
 })
 onUnmounted(() => window.removeEventListener('beforeinstallprompt', onPrompt))
@@ -171,7 +172,7 @@ const MEMBER = { PENGURUS: 'Pengurus', MAGANG: 'Magang' }
               lalu pilih <strong>Tambahkan ke Layar Utama</strong>.
             </template>
             <template v-else>
-              Pasang aplikasi agar presensi bisa dibuka langsung tanpa membuka browser.
+              Pilih <strong>Instal Aplikasi</strong> di menu browser (bukan Buat Pintasan) agar terbuka layar penuh tanpa bar alamat.
             </template>
           </p>
           <button
