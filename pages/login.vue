@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   ArrowLeft,
+  ChevronRight,
   Eye,
   EyeOff,
   FileText,
@@ -35,49 +36,31 @@ const loading = ref(false)
 
 const SLIDES = [
   {
-    badge: 'Periode 2026–2027',
+    kicker: 'Presensi Digital · 2026–2027',
     title: 'Presensi Cepat,\nTanpa Ribet',
-    desc: 'Scan QR atau masukkan PIN 6 digit saat kegiatan berlangsung.',
-    bg: '#ECFDF5',
-    badgeBg: '#D1FAE5',
-    badgeColor: '#047857',
-    icon: QrCode,
-    iconBg: '#10B981',
-    iconColor: '#FFFFFF',
+    desc: 'Scan QR atau masukkan PIN 6 digit langsung saat kegiatan paguyuban berlangsung.',
   },
   {
-    badge: 'Keaktifan Real-Time',
+    kicker: 'Keaktifan Real-Time',
     title: 'Pantau Poin &\nTingkat Hadir',
-    desc: 'Akumulasi poin, kuota izin, dan status SP-1 terpantau transparan.',
-    bg: '#FFFBEB',
-    badgeBg: '#FEF3C7',
-    badgeColor: '#B45309',
-    icon: KeyRound,
-    iconBg: '#F59E0B',
-    iconColor: '#FFFFFF',
+    desc: 'Akumulasi poin, kuota izin, dan status keaktifan terpantau transparan setiap triwulan.',
   },
   {
-    badge: 'Izin Digital',
+    kicker: 'Izin Terintegrasi',
     title: 'Ajukan Izin\nLangsung dari HP',
-    desc: 'Kirim pengajuan izin dan pantau verifikasi BPH secara langsung.',
-    bg: '#EAF0EC',
-    badgeBg: '#FFFFFF',
-    badgeColor: '#18181B',
-    icon: FileText,
-    iconBg: '#18181B',
-    iconColor: '#FFFFFF',
+    desc: 'Kirim alasan atau surat izin secara digital dan pantau verifikasi BPH langsung.',
   },
 ] as const
 
-const QUICK_TILES = [
-  { label: 'Scan QR', next: '/scan', icon: QrCode, bg: '#ECFDF5', color: '#047857' },
-  { label: 'Pakai PIN', next: '/', icon: KeyRound, bg: '#FEF3C7', color: '#B45309' },
-  { label: 'Ajukan Izin', next: '/izin', icon: FileText, bg: '#EAF0EC', color: '#18181B' },
-  { label: 'Riwayat', next: '/riwayat', icon: History, bg: '#EAF0EC', color: '#18181B' },
+const QUICK_ACTIONS = [
+  { label: 'Scan QR', hint: 'Kamera presensi', next: '/scan', icon: QrCode },
+  { label: 'Pakai PIN', hint: 'Kode 6 digit', next: '/', icon: KeyRound },
+  { label: 'Ajukan Izin', hint: 'Kirim keterangan', next: '/izin', icon: FileText },
+  { label: 'Riwayat', hint: 'Poin & kehadiran', next: '/riwayat', icon: History },
 ] as const
 
 const pendingNextLabel = computed(() => {
-  const match = QUICK_TILES.find(t => t.next === pendingNext.value)
+  const match = QUICK_ACTIONS.find(t => t.next === pendingNext.value)
   return match && pendingNext.value !== '/' ? match.label : ''
 })
 
@@ -94,7 +77,7 @@ onMounted(() => {
       sessionStorage.setItem('pskse:splash-seen', '1')
       splashTimer = setTimeout(() => {
         if (step.value === 'splash') step.value = 'welcome'
-      }, 900)
+      }, 850)
     }
   }
 
@@ -154,15 +137,9 @@ async function submit() {
       class="relative flex min-h-full flex-1 cursor-pointer flex-col items-center justify-between overflow-hidden bg-[#047857] px-6 pb-9 pt-safe text-white"
       @click="skipSplash"
     >
-      <!-- Satu lengkungan arsitektural bersih di sudut kanan atas -->
       <div
         aria-hidden="true"
-        class="pointer-events-none -right-20 -top-20 absolute h-56 w-56 rounded-full bg-[#FBBF24]/90"
-      />
-      <!-- Satu bidang lengkung bawah yang tidak bertabrakan dengan teks -->
-      <div
-        aria-hidden="true"
-        class="pointer-events-none absolute inset-x-0 bottom-0 h-28 rounded-t-[44px] bg-[#065F46]/55"
+        class="pointer-events-none absolute -right-20 -top-20 h-52 w-52 rounded-full bg-[#FBBF24]/90"
       />
 
       <div />
@@ -171,9 +148,9 @@ async function submit() {
         <img
           src="/icon.svg?v=2"
           alt="Logo Absen PSKSE"
-          width="76"
-          height="76"
-          class="h-[76px] w-[76px] rounded-[22px]"
+          width="72"
+          height="72"
+          class="h-[72px] w-[72px] rounded-[20px]"
         >
         <p class="mt-4 text-[30px] font-extrabold tracking-tight leading-none text-white">
           absen<span class="text-[#FDE68A]">.</span>kse
@@ -183,130 +160,113 @@ async function submit() {
         </p>
       </div>
 
-      <p class="relative z-10 max-w-[260px] text-center text-[11px] leading-relaxed text-white/85">
+      <p class="relative z-10 max-w-[260px] text-center text-[11px] leading-relaxed text-white/80">
         Portal Presensi &amp; Keaktifan Beswan<br>
         Paguyuban Sabua Karya Salemba Empat
       </p>
     </div>
 
-    <!-- TAHAP 1: PRE-LOGIN WELCOME HUB (MINIMALIS) -->
+    <!-- TAHAP 1: PRE-LOGIN WELCOME HUB (MINIMALIS, TANPA DOUBLE CARD) -->
     <div
       v-else-if="step === 'welcome'"
       class="flex min-h-full flex-1 flex-col justify-between bg-surface"
     >
-      <!-- Banner Info Atas (flat editorial, menyatu sampai status bar) -->
-      <div>
-        <div
-          class="rounded-b-[28px] px-5 pb-6 pt-safe transition-colors duration-200"
-          :style="{ backgroundColor: SLIDES[activeSlide].bg }"
-          @touchstart.passive="onTouchStart"
-          @touchend.passive="onTouchEnd"
-        >
-          <div class="flex items-start justify-between gap-4 pt-5">
-            <div class="min-w-0 flex-1">
-              <span
-                class="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold"
-                :style="{
-                  backgroundColor: SLIDES[activeSlide].badgeBg,
-                  color: SLIDES[activeSlide].badgeColor,
-                }"
-              >
-                {{ SLIDES[activeSlide].badge }}
-              </span>
-              <h2 class="mt-2.5 whitespace-pre-line text-[21px] font-extrabold leading-tight text-text-primary">
-                {{ SLIDES[activeSlide].title }}
-              </h2>
-              <p class="mt-1.5 text-caption leading-relaxed text-text-muted">
-                {{ SLIDES[activeSlide].desc }}
-              </p>
-            </div>
-
-            <span
-              class="mt-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl"
-              :style="{
-                backgroundColor: SLIDES[activeSlide].iconBg,
-                color: SLIDES[activeSlide].iconColor,
-              }"
-              aria-hidden="true"
-            >
-              <component :is="SLIDES[activeSlide].icon" :size="22" :stroke-width="2" />
-            </span>
-          </div>
-        </div>
-
-        <!-- Indikator slide + tombol bantuan sejajar -->
-        <div class="mt-3.5 flex items-center justify-between px-5">
-          <div class="w-10" aria-hidden="true" />
-
-          <div class="flex items-center gap-1.5">
-            <button
-              v-for="(s, idx) in SLIDES"
-              :key="s.badge"
-              type="button"
-              :aria-label="`Slide ${idx + 1}`"
-              class="h-1.5 rounded-full transition-all duration-200"
-              :class="activeSlide === idx ? 'w-5 bg-ink' : 'w-1.5 bg-hairline'"
-              @click="activeSlide = idx"
-            />
-          </div>
-
-          <button
-            type="button"
-            class="ds-tap flex h-10 w-10 items-center justify-center rounded-full bg-canvas text-text-primary"
-            aria-label="Bantuan masuk"
-            @click="showHelp = true"
-          >
-            <HelpCircle :size="18" :stroke-width="2" />
-          </button>
-        </div>
-      </div>
-
-      <!-- Lockup Merek Bersih di Tengah -->
-      <div class="ds-rise flex flex-col items-center px-6 py-4 text-center">
-        <div class="flex items-center gap-3">
+      <!-- Header merek menyatu sampai status bar -->
+      <header class="flex items-center justify-between border-b border-hairline bg-canvas px-5 pb-3.5 pt-safe">
+        <div class="flex items-center gap-2.5 pt-3">
           <img
             src="/icon.svg?v=2"
             alt="Absen PSKSE"
-            width="42"
-            height="42"
-            class="h-[42px] w-[42px] rounded-[13px]"
+            width="36"
+            height="36"
+            class="h-9 w-9 rounded-[11px]"
           >
-          <div class="text-left">
-            <p class="text-[26px] font-extrabold tracking-tight leading-none text-text-primary">
+          <div>
+            <p class="text-[18px] font-extrabold tracking-tight leading-none text-text-primary">
               absen<span class="text-emerald">.</span>kse
             </p>
-            <p class="mt-1 text-[11px] font-semibold text-text-muted">
-              PSKSE UNSRAT Manado
+            <p class="mt-0.5 text-[11px] font-medium text-text-muted">
+              PSKSE UNSRAT · 2026–2027
             </p>
           </div>
-        </div>
-      </div>
-
-      <!-- Pintasan Fitur & Tombol Masuk -->
-      <div class="px-5 pb-8">
-        <div class="grid grid-cols-4 gap-2.5">
-          <button
-            v-for="tile in QUICK_TILES"
-            :key="tile.label"
-            type="button"
-            class="ds-tap flex flex-col items-center gap-1.5"
-            @click="openLoginForm(tile.next)"
-          >
-            <span
-              class="flex h-[54px] w-[54px] items-center justify-center rounded-[18px]"
-              :style="{ backgroundColor: tile.bg, color: tile.color }"
-            >
-              <component :is="tile.icon" :size="22" :stroke-width="1.9" />
-            </span>
-            <span class="text-[11.5px] font-semibold leading-tight text-text-primary">
-              {{ tile.label }}
-            </span>
-          </button>
         </div>
 
         <button
           type="button"
-          class="ds-btn-primary ds-tap mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-emerald-deep text-white"
+          class="ds-tap mt-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface text-text-primary"
+          aria-label="Bantuan masuk"
+          @click="showHelp = true"
+        >
+          <HelpCircle :size="18" :stroke-width="2" />
+        </button>
+      </header>
+
+      <!-- Area tengah: info ringkas swipeable + 4 aksi cepat (satu lapis kartu) -->
+      <div class="flex flex-1 flex-col justify-center px-5 py-5">
+        <div
+          class="select-none"
+          @touchstart.passive="onTouchStart"
+          @touchend.passive="onTouchEnd"
+        >
+          <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-deep">
+            {{ SLIDES[activeSlide].kicker }}
+          </p>
+          <h1 class="mt-2 whitespace-pre-line text-[26px] font-extrabold leading-[1.15] tracking-tight text-text-primary">
+            {{ SLIDES[activeSlide].title }}
+          </h1>
+          <p class="mt-2.5 text-body leading-relaxed text-text-muted">
+            {{ SLIDES[activeSlide].desc }}
+          </p>
+
+          <!-- Indikator slide dengan area sentuh nyaman -->
+          <div class="mt-4 flex items-center gap-1">
+            <button
+              v-for="(s, idx) in SLIDES"
+              :key="s.kicker"
+              type="button"
+              :aria-label="`Slide ${idx + 1}`"
+              class="flex h-7 items-center px-1"
+              @click="activeSlide = idx"
+            >
+              <span
+                class="block h-1.5 rounded-full transition-all duration-200"
+                :class="activeSlide === idx ? 'w-6 bg-ink' : 'w-1.5 bg-hairline'"
+              />
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 Akses Cepat: 1 lapis ubin datar tanpa kartu ganda -->
+        <div class="mt-6">
+          <p class="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+            Akses cepat setelah masuk
+          </p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button
+              v-for="item in QUICK_ACTIONS"
+              :key="item.label"
+              type="button"
+              class="ds-tap flex min-h-[76px] flex-col justify-between rounded-[20px] bg-canvas p-3.5 text-left"
+              @click="openLoginForm(item.next)"
+            >
+              <div class="flex items-center justify-between">
+                <component :is="item.icon" :size="20" :stroke-width="2" class="text-emerald-deep" aria-hidden="true" />
+                <ChevronRight :size="15" :stroke-width="2" class="text-text-muted" aria-hidden="true" />
+              </div>
+              <div class="mt-2.5">
+                <p class="text-body font-bold leading-tight text-text-primary">{{ item.label }}</p>
+                <p class="mt-0.5 text-[11px] text-text-muted">{{ item.hint }}</p>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tombol CTA utama di zona jempol -->
+      <div class="px-5 pb-7 pt-2">
+        <button
+          type="button"
+          class="ds-btn-primary ds-tap flex w-full items-center justify-center gap-2 rounded-full bg-emerald-deep text-white"
           @click="openLoginForm('/')"
         >
           <LogIn :size="18" :stroke-width="2.1" />
@@ -314,7 +274,7 @@ async function submit() {
         </button>
 
         <p class="mt-3 text-center text-[11px] font-medium text-text-muted">
-          Periode 2026–2027 · UNSRAT Manado
+          Akun terikat pada daftar resmi beswan aktif UNSRAT
         </p>
       </div>
     </div>
