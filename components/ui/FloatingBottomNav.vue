@@ -52,14 +52,14 @@ const activeIndex = computed(() => {
 <template>
   <nav
     class="absolute left-0 right-0 bottom-0 z-40 px-4 pointer-events-none"
-    style="padding-bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 20px))"
+    style="padding-bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 22px))"
     aria-label="Navigasi utama"
   >
-    <!-- Penutup lembut agar konten scroll tidak mengintip di bawah dock navbar -->
+    <!-- Penutup lembut bertahap tanpa garis putus agar kartu scroll tidak mengintip di bawah dock -->
     <div
       aria-hidden="true"
-      class="pointer-events-none absolute inset-x-0 bottom-0 top-5"
-      style="background: linear-gradient(to bottom, rgba(234, 240, 236, 0) 0%, rgba(234, 240, 236, 0.9) 48%, #EAF0EC 82%)"
+      class="pointer-events-none absolute inset-x-0 -top-4 bottom-0"
+      style="background: linear-gradient(to bottom, rgba(234, 240, 236, 0) 0%, rgba(234, 240, 236, 0.45) 38%, rgba(234, 240, 236, 0.88) 68%, #EAF0EC 88%)"
     />
 
     <!-- Apple Liquid Glass Dock: tepat di atas home indicator & tetap terbaca di atas kartu gelap -->
@@ -73,11 +73,11 @@ const activeIndex = computed(() => {
           -webkit-backdrop-filter: blur(14px) saturate(185%) contrast(1.04);
           border: 1px solid rgba(255, 255, 255, 0.85);
           box-shadow:
-            0 0 0 0.5px rgba(17, 24, 39, 0.09),
+            0 0 0 0.5px rgba(17, 24, 39, 0.08),
             inset 0 2px 3px rgba(255, 255, 255, 0.95),
-            inset 0 -3px 6px rgba(16, 185, 129, 0.14),
+            inset 0 -3px 6px rgba(16, 185, 129, 0.12),
             inset 0 -1px 2px rgba(255, 255, 255, 0.75),
-            0 16px 36px -8px rgba(17, 24, 39, 0.24);
+            0 8px 24px -6px rgba(17, 24, 39, 0.14);
         "
       >
         <!-- Kilau refraksi kaca di tepi atas & bawah -->
