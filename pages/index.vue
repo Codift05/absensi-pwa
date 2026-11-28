@@ -73,8 +73,8 @@ function onVisible() {
 
 <template>
   <UiScreen>
-    <!-- Header ringkas dengan aura gradien lembut di bagian atas -->
-    <header class="relative -mx-4 px-4 pt-4 pb-3" style="background: radial-gradient(ellipse 90% 80% at 85% 0%, rgba(245, 158, 11, 0.14), transparent 65%), radial-gradient(ellipse 80% 90% at 15% 0%, rgba(16, 185, 129, 0.12), transparent 70%)">
+    <!-- Header menyatu mulus sampai ke atas status bar tanpa garis putus -->
+    <header class="relative -mx-4 -mt-[env(safe-area-inset-top,0px)] px-4 pb-3" style="padding-top: calc(env(safe-area-inset-top, 0px) + 14px); background: radial-gradient(ellipse 90% 80% at 85% 0%, rgba(245, 158, 11, 0.14), transparent 65%), radial-gradient(ellipse 80% 90% at 15% 0%, rgba(16, 185, 129, 0.12), transparent 70%)">
       <div class="flex items-center gap-3">
         <NuxtLink
           to="/profil"

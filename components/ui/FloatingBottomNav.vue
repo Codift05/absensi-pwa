@@ -40,16 +40,16 @@ const activeIndex = computed(() => {
 <template>
   <nav
     class="absolute left-0 right-0 bottom-0 z-40 px-4 pointer-events-none"
-    style="padding-bottom: max(10px, env(safe-area-inset-bottom))"
+    style="padding-bottom: max(8px, calc(env(safe-area-inset-bottom) - 18px))"
     aria-label="Navigasi utama"
   >
-    <!-- Apple Liquid Glass Dock: tepat di atas home indicator tanpa jarak berlebih -->
+    <!-- Apple Liquid Glass Dock: tepat di atas home indicator & tetap terbaca di atas kartu gelap -->
     <div
       class="pointer-events-auto relative grid grid-cols-4 items-center overflow-hidden rounded-full p-1"
       style="
-        background: linear-gradient(165deg, rgba(255, 255, 255, 0.36) 0%, rgba(236, 253, 245, 0.14) 50%, rgba(255, 255, 255, 0.26) 100%);
-        backdrop-filter: blur(10px) saturate(185%) contrast(1.05);
-        -webkit-backdrop-filter: blur(10px) saturate(185%) contrast(1.05);
+        background: linear-gradient(165deg, rgba(255, 255, 255, 0.62) 0%, rgba(240, 249, 245, 0.42) 50%, rgba(255, 255, 255, 0.54) 100%);
+        backdrop-filter: blur(14px) saturate(185%) contrast(1.04);
+        -webkit-backdrop-filter: blur(14px) saturate(185%) contrast(1.04);
         border: 1px solid rgba(255, 255, 255, 0.85);
         box-shadow:
           0 0 0 0.5px rgba(17, 24, 39, 0.09),
