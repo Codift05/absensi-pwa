@@ -101,11 +101,16 @@ function onVisible() {
     <UiLoadingBlock v-else-if="pending && !data" what="ringkasan keaktifan" :rows="2" class="mb-4" />
 
     <template v-else>
-      <!-- Hero Card Mesh Gradient: Agenda Aktif (Presensi Dibuka) -->
+      <!-- Hero Card Mesh Gradient: Agenda Aktif (Presensi Dibuka)
+
+           Presensi adalah aksi utama aplikasi ini, jadi seluruh kartu menjadi
+           area sentuhnya (lihat tombol panah di bawah). Tombol panah tetap
+           ada sebagai penanda visual, dan tombol PIN diangkat di atas lapisan
+           sentuh itu supaya tetap bisa dipilih sendiri. -->
       <section
         v-for="ev in active"
         :key="ev.id"
-        class="ds-rise mb-3 overflow-hidden p-4 text-white"
+        class="ds-rise relative mb-3 overflow-hidden p-4 text-white"
         style="border-radius: 24px; background: radial-gradient(circle at 12% 90%, #D97706 0%, transparent 48%), radial-gradient(circle at 88% 12%, #0EA5A4 0%, transparent 55%), linear-gradient(135deg, #065F46 0%, #047857 52%, #0F766E 100%)"
       >
         <div class="flex items-center justify-between">
@@ -116,14 +121,18 @@ function onVisible() {
           <div class="flex items-center gap-1.5">
             <NuxtLink
               to="/scan?mode=pin"
-              class="ds-tap inline-flex h-9 items-center gap-1 rounded-full bg-white/15 px-3 text-caption font-semibold text-white ring-1 ring-white/25 backdrop-blur-sm"
+              class="ds-tap relative z-10 inline-flex h-9 items-center gap-1 rounded-full bg-white/15 px-3 text-caption font-semibold text-white ring-1 ring-white/25 backdrop-blur-sm"
               aria-label="Gunakan PIN 6 Digit"
             >
               <KeyRound :size="13" :stroke-width="2.2" aria-hidden="true" /> PIN
             </NuxtLink>
+            <!-- after:inset-0 membentangkan area sentuh tautan ini ke seluruh
+                 kartu, sehingga sasarannya jauh lebih besar dari 36px tanpa
+                 mengubah tampilan sama sekali. -->
             <NuxtLink
               to="/scan"
-              class="ds-tap flex h-9 w-9 items-center justify-center rounded-full bg-white text-ink shadow-sm"
+              class="ds-tap flex h-9 w-9 items-center justify-center rounded-full bg-white text-ink shadow-sm
+                     after:absolute after:inset-0 after:rounded-[24px] after:content-['']"
               aria-label="Scan QR Sekarang"
             >
               <ArrowUpRight :size="16" :stroke-width="2.2" aria-hidden="true" />
