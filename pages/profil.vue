@@ -50,14 +50,12 @@ const MEMBER = { PENGURUS: 'Pengurus', MAGANG: 'Magang' }
     <!-- Kartu identitas gelap matte (skala kompak mobile) -->
     <section class="ds-rise overflow-hidden bg-ink p-4 text-white" style="border-radius:24px">
       <div class="flex items-center gap-3.5">
-        <img
-          src="/illustrations/avatar-default.webp"
-          alt="Avatar profil"
-          width="52"
-          height="52"
-          decoding="async"
-          class="h-[52px] w-[52px] shrink-0 rounded-full object-cover"
+        <div
+          class="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full bg-[#A3F752] text-[19px] font-extrabold text-[#111111]"
+          aria-hidden="true"
         >
+          {{ ((user?.fullName ?? 'B').trim()[0] || 'B').toUpperCase() }}
+        </div>
 
         <div class="min-w-0 flex-1">
           <h2 class="text-[18px] font-bold leading-snug text-white truncate">{{ user?.fullName }}</h2>

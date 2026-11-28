@@ -84,27 +84,27 @@ async function submit() {
       @retry="refresh()"
     />
 
-    <!-- Kartu Kuota Mesh Gradient (skala kompak mobile) -->
+    <!-- Kartu Kuota (#A3F752 + #111111, tanpa gradasi) -->
     <section
       v-if="quota"
-      class="ds-rise mb-3.5 overflow-hidden p-4 text-white"
-      style="border-radius: 24px; background: radial-gradient(circle at 12% 90%, #D97706 0%, transparent 48%), radial-gradient(circle at 88% 12%, #0EA5A4 0%, transparent 55%), linear-gradient(135deg, #065F46 0%, #047857 52%, #0F766E 100%)"
+      class="ds-rise mb-3.5 overflow-hidden bg-[#A3F752] p-5 text-[#111111]"
+      style="border-radius: 24px"
     >
       <div class="flex items-start justify-between gap-3">
         <div>
-          <p class="text-caption font-medium text-white/80">Kuota Izin Terpakai</p>
-          <p class="mt-1 flex items-baseline gap-1.5 tabular-nums">
-            <span class="text-[26px] font-extrabold leading-none text-white">{{ quota.used }}</span>
-            <span class="text-body font-semibold text-white/75">/ {{ quota.max }} kali</span>
+          <p class="text-caption font-semibold text-[#111111]/75">Kuota Izin Terpakai</p>
+          <p class="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
+            <span class="text-[30px] font-extrabold leading-none text-[#111111]">{{ quota.used }}</span>
+            <span class="text-body font-semibold text-[#111111]/75">/ {{ quota.max }} kali</span>
           </p>
-          <p class="mt-1 text-caption text-white/80">
+          <p class="mt-1.5 text-caption font-medium text-[#111111]/75">
             Sisa {{ quota.remaining }} kali izin pada periode ini
           </p>
         </div>
 
         <button
           type="button"
-          class="ds-tap flex h-10 shrink-0 items-center gap-1 rounded-full bg-white px-3.5 text-caption font-semibold text-ink shadow-sm disabled:opacity-50"
+          class="ds-tap flex h-10 shrink-0 items-center gap-1 rounded-full bg-[#111111] px-4 text-caption font-semibold text-white disabled:opacity-50"
           :disabled="quotaFull"
           @click="openSheet"
         >
@@ -118,7 +118,7 @@ async function submit() {
           v-for="i in quota.max"
           :key="i"
           class="h-1.5 rounded-full transition-colors duration-200"
-          :class="i <= quota.used ? 'bg-white' : 'bg-white/25'"
+          :class="i <= quota.used ? 'bg-[#111111]' : 'bg-[#111111]/20'"
         />
       </div>
     </section>

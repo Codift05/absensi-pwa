@@ -129,46 +129,44 @@ function onVisible() {
         <div
           v-for="ev in active"
           :key="ev.id"
-          class="relative bg-[#A3F752] p-4 text-[#111111]"
+          class="relative bg-[#A3F752] p-5 text-[#111111]"
         >
           <div class="flex items-center justify-between">
-            <span class="flex h-9 w-9 items-center justify-center rounded-full bg-[#111111]/10 text-[#111111]">
-              <QrCode :size="16" :stroke-width="2" aria-hidden="true" />
-            </span>
+            <QrCode :size="22" :stroke-width="2" class="text-[#111111]" aria-hidden="true" />
 
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-2">
               <NuxtLink
                 to="/scan?mode=pin"
-                class="ds-tap relative z-10 inline-flex h-9 items-center gap-1 rounded-full bg-[#111111]/10 px-3 text-caption font-semibold text-[#111111]"
+                class="ds-tap relative z-10 inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-3.5 text-caption font-bold text-[#111111]"
                 aria-label="Gunakan PIN 6 Digit"
               >
-                <KeyRound :size="13" :stroke-width="2.2" aria-hidden="true" /> PIN
+                <KeyRound :size="14" :stroke-width="2.2" aria-hidden="true" /> PIN
               </NuxtLink>
               <NuxtLink
                 to="/scan"
-                class="ds-tap flex h-9 w-9 items-center justify-center rounded-full bg-[#111111] text-white
+                class="ds-tap flex h-10 w-10 items-center justify-center rounded-full bg-[#111111] text-white
                        after:absolute after:inset-0 after:content-['']"
                 aria-label="Scan QR Sekarang"
               >
-                <ArrowUpRight :size="16" :stroke-width="2.2" aria-hidden="true" />
+                <ArrowUpRight :size="17" :stroke-width="2.2" aria-hidden="true" />
               </NuxtLink>
             </div>
           </div>
 
-          <p class="mt-3 text-caption font-semibold text-[#111111]/75">
+          <p class="mt-4 text-caption font-semibold text-[#111111]/75">
             Presensi dibuka · +{{ ev.basePoints }} poin
           </p>
-          <h2 class="mt-0.5 text-[18px] font-extrabold leading-snug text-[#111111]">
+          <h2 class="mt-1 text-[21px] font-extrabold leading-snug text-[#111111]">
             {{ ev.title }}
           </h2>
 
-          <div class="mt-3 flex items-end justify-between gap-3">
-            <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption font-medium text-[#111111]/80">
-              <span class="inline-flex items-center gap-1">
-                <Clock :size="12" :stroke-width="2" aria-hidden="true" /> {{ ev.startTime.slice(0, 5) }} WITA
+          <div class="mt-4 flex items-end justify-between gap-3">
+            <p class="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[13px] font-medium text-[#111111]/80">
+              <span class="inline-flex items-center gap-1.5">
+                <Clock :size="13" :stroke-width="2" aria-hidden="true" /> {{ ev.startTime.slice(0, 5) }} WITA
               </span>
-              <span v-if="ev.location" class="inline-flex items-center gap-1 truncate">
-                <MapPin :size="12" :stroke-width="2" aria-hidden="true" /> {{ ev.location }}
+              <span v-if="ev.location" class="inline-flex items-center gap-1.5 truncate">
+                <MapPin :size="13" :stroke-width="2" aria-hidden="true" /> {{ ev.location }}
               </span>
             </p>
 
@@ -211,24 +209,22 @@ function onVisible() {
       <!-- Jika belum ada agenda dibuka, tampilkan Hero Status Kehadiran (#A3F752 + #111111, tanpa gradasi) -->
       <section
         v-if="!data?.activeEvents?.length && recap"
-        class="ds-rise mb-3 overflow-hidden bg-[#A3F752] p-4 text-[#111111]"
+        class="ds-rise mb-3 overflow-hidden bg-[#A3F752] p-5 text-[#111111]"
         style="border-radius: 24px"
       >
         <div class="flex items-center justify-between">
-          <span class="flex h-9 w-9 items-center justify-center rounded-full bg-[#111111]/10 text-[#111111]">
-            <CalendarDays :size="16" :stroke-width="2" aria-hidden="true" />
-          </span>
+          <CalendarDays :size="20" :stroke-width="2" class="text-[#111111]" aria-hidden="true" />
           <NuxtLink
             to="/riwayat"
-            class="ds-tap flex h-9 w-9 items-center justify-center rounded-full bg-[#111111] text-white"
+            class="ds-tap flex h-10 w-10 items-center justify-center rounded-full bg-[#111111] text-white"
             aria-label="Lihat Riwayat Presensi"
           >
-            <ArrowUpRight :size="16" :stroke-width="2.2" aria-hidden="true" />
+            <ArrowUpRight :size="17" :stroke-width="2.2" aria-hidden="true" />
           </NuxtLink>
         </div>
-        <p class="mt-3 text-caption font-semibold text-[#111111]/75">Tingkat Kehadiran · {{ statusLabel }}</p>
+        <p class="mt-4 text-caption font-semibold text-[#111111]/75">Tingkat Kehadiran · {{ statusLabel }}</p>
         <div class="mt-1 flex items-end justify-between gap-3">
-          <p class="text-[28px] font-extrabold leading-none tabular-nums text-[#111111]">
+          <p class="text-[34px] font-extrabold leading-none tabular-nums text-[#111111]">
             {{ fmtPoints(recap.attendancePercent) }}<span class="text-body font-semibold text-[#111111]/75">%</span>
           </p>
           <div class="flex items-center gap-1 pb-0.5" aria-hidden="true">
