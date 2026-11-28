@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import {
   ArrowLeft,
-  Check,
+  ArrowRight,
   Eye,
   EyeOff,
   HelpCircle,
-  KeyRound,
-  QrCode,
 } from 'lucide-vue-next'
 import { errMessage } from '~/utils/format'
 
@@ -16,11 +14,11 @@ const { login } = useAuth()
 const toast = useToast()
 const route = useRoute()
 
-type Step = 'welcome' | 'form'
+type Step = 'intro' | 'form'
 type RoleTab = 'beswan' | 'bph'
 
 const hasNextParam = computed(() => Boolean(route.query.next))
-const step = ref<Step>(hasNextParam.value ? 'form' : 'welcome')
+const step = ref<Step>(hasNextParam.value ? 'form' : 'intro')
 const roleTab = ref<RoleTab>('beswan')
 const showHelp = ref(false)
 const pendingNext = ref<string>(String(route.query.next ?? '/'))
@@ -29,11 +27,6 @@ const noReg = ref('')
 const password = ref('')
 const showPassword = ref(false)
 const loading = ref(false)
-
-function openForm(role: RoleTab = 'beswan') {
-  roleTab.value = role
-  step.value = 'form'
-}
 
 async function submit() {
   if (loading.value) return
@@ -51,99 +44,46 @@ async function submit() {
 
 <template>
   <UiScreen :with-nav="false" :flush="true" class="!pb-0">
-    <!-- TAHAP 1: WELCOME SCREEN GELAP MINIMALIS -->
+    <!-- HALAMAN PERTAMA: SPLASH MINIMALIS + ARROW NEXT DI SAMPING -->
     <div
-      v-if="step === 'welcome'"
-      class="relative flex min-h-full flex-1 flex-col justify-between overflow-hidden bg-ink px-6 pb-9 pt-safe text-white"
+      v-if="step === 'intro'"
+      class="flex min-h-full flex-1 flex-col justify-between bg-[#F7F5EE] px-6 pb-8 pt-safe"
     >
-      <!-- Baris atas -->
-      <div class="relative z-10 flex items-center justify-between pt-4">
-        <div class="flex items-center gap-2">
-          <img
-            src="/icon.svg?v=2"
-            alt="Absen PSKSE"
-            width="28"
-            height="28"
-            class="h-7 w-7 rounded-lg"
-          >
-          <span class="text-body font-bold tracking-tight text-white">absen.kse</span>
-        </div>
+      <div />
 
-        <button
-          type="button"
-          class="ds-tap flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white/85"
-          aria-label="Bantuan masuk"
-          @click="showHelp = true"
+      <!-- Merek di tengah dengan animasi masuk halus -->
+      <div class="ds-rise flex flex-col items-center text-center">
+        <img
+          src="/icon.svg?v=2"
+          alt="Logo Absen PSKSE"
+          width="68"
+          height="68"
+          class="h-[68px] w-[68px] rounded-[20px]"
         >
-          <HelpCircle :size="18" :stroke-width="2" />
-        </button>
+        <p class="mt-4 text-[34px] font-extrabold tracking-tight leading-none text-ink">
+          absen<span class="text-emerald">.</span>kse
+        </p>
       </div>
 
-      <!-- Visual garis tren + 3 medali fitur mengambang -->
-      <div class="relative my-4 flex flex-1 items-center justify-center" aria-hidden="true">
-        <svg viewBox="0 0 320 220" class="w-full max-w-[320px] overflow-visible">
-          <path
-            d="M -10 150 L 38 92 L 64 134 L 124 24 L 188 188 L 244 74 L 330 120"
-            fill="none"
-            stroke="#34D399"
-            stroke-width="3.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-
-        <!-- Medali 1: Scan QR -->
-        <div
-          class="absolute left-6 top-14 flex h-16 w-16 items-center justify-center rounded-full bg-white/10 backdrop-blur-md"
-        >
-          <QrCode :size="26" :stroke-width="1.9" class="text-[#34D399]" />
-        </div>
-
-        <!-- Medali 2: Hadir / Check -->
-        <div
-          class="absolute right-8 top-4 flex h-14 w-14 items-center justify-center rounded-full bg-white/10 backdrop-blur-md"
-        >
-          <Check :size="24" :stroke-width="2.4" class="text-white" />
-        </div>
-
-        <!-- Medali 3: Kode PIN -->
-        <div
-          class="absolute bottom-12 right-12 flex h-16 w-16 items-center justify-center rounded-full bg-white/10 backdrop-blur-md"
-        >
-          <KeyRound :size="24" :stroke-width="1.9" class="text-[#FDE68A]" />
-        </div>
-      </div>
-
-      <!-- Teks utama & CTA bawah -->
-      <div class="ds-rise relative z-10">
-        <h1 class="text-[32px] font-extrabold leading-[1.1] tracking-tight text-white">
-          Presensi cepat<br>
-          untuk beswan<br>
-          PSKSE UNSRAT.
-        </h1>
-        <p class="mt-3 max-w-[290px] text-body leading-relaxed text-white/65">
-          Catat kehadiran lewat QR atau PIN dan pantau poin keaktifan dalam satu tempat.
+      <!-- Keterangan resmi di kiri + tombol panah lanjut di kanan -->
+      <div class="ds-rise flex items-center justify-between gap-4" style="animation-delay: 80ms">
+        <p class="text-[11.5px] leading-relaxed text-text-muted">
+          Paguyuban Sabua Karya Salemba Empat<br>
+          Universitas Sam Ratulangi Manado
         </p>
 
         <button
           type="button"
-          class="ds-tap mt-7 flex h-[52px] w-full items-center justify-center rounded-full bg-[#34D399] text-body font-bold text-ink"
-          @click="openForm('beswan')"
+          class="ds-tap flex h-13 w-13 shrink-0 items-center justify-center rounded-full bg-ink text-white"
+          aria-label="Lanjut ke halaman masuk"
+          @click="step = 'form'"
         >
-          Masuk
-        </button>
-
-        <button
-          type="button"
-          class="ds-tap mt-3 flex h-11 w-full items-center justify-center text-body font-semibold text-white/85"
-          @click="showHelp = true"
-        >
-          Panduan masuk akun
+          <ArrowRight :size="20" :stroke-width="2.2" />
         </button>
       </div>
     </div>
 
-    <!-- TAHAP 2: FORM LOGIN (HEADER GELAP + LEMBAR PUTIH) -->
+    <!-- HALAMAN KEDUA: FORM LOGIN (TANPA OUTLINE) -->
     <div v-else class="flex min-h-full flex-1 flex-col bg-ink pt-safe">
       <!-- Header gelap atas -->
       <div class="px-5 pb-6 pt-3 text-white">
@@ -151,7 +91,7 @@ async function submit() {
           type="button"
           class="ds-tap -ml-2 flex h-10 w-10 items-center justify-center rounded-full text-white"
           aria-label="Kembali"
-          @click="step = 'welcome'"
+          @click="step = 'intro'"
         >
           <ArrowLeft :size="22" :stroke-width="2" />
         </button>
@@ -252,9 +192,17 @@ async function submit() {
           </p>
         </div>
 
-        <p class="mt-6 text-center text-[11px] font-medium text-text-muted">
-          PSKSE UNSRAT · Periode 2026–2027
-        </p>
+        <div class="mt-6 flex items-center justify-center gap-2 text-[11px] font-medium text-text-muted">
+          <span>PSKSE UNSRAT · Periode 2026–2027</span>
+          <button
+            type="button"
+            class="inline-flex items-center text-text-muted hover:text-text-primary"
+            aria-label="Panduan masuk akun"
+            @click="showHelp = true"
+          >
+            <HelpCircle :size="14" :stroke-width="2" />
+          </button>
+        </div>
       </div>
     </div>
 
