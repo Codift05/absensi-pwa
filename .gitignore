@@ -13,3 +13,5 @@ node_modules
 .seed-password.local
 .taste-skill/
 vercel-env.local.txt
+test-results/
+playwright-report/
