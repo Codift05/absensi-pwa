@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import {
-  ShieldAlert, CalendarPlus, MonitorPlay, FileSpreadsheet, ChevronRight,
-  CheckCircle2, UserRound, Download, Radar, ArrowLeftRight,
-} from 'lucide-vue-next'
+import { ArrowLeftRight, CalendarPlus, CheckCircle2, ChevronRight, Download, FileSpreadsheet, MonitorPlay, Radar, ShieldAlert, UserRound, UsersRound } from 'lucide-vue-next'
 import { fmtPercent } from '~/utils/format'
 
 useHead({ title: 'Dashboard BPH · PSKSE UNSRAT' })
@@ -131,6 +128,15 @@ const STATUS_CARDS = [
           </span>
         </span>
         <ChevronRight :size="16" :stroke-width="2" class="shrink-0 text-text-muted" />
+      </NuxtLink>
+
+      <NuxtLink to="/bph/beswan" class="ds-tap flex items-center gap-3.5 px-4 py-3.5">
+        <UsersRound :size="18" :stroke-width="2" class="shrink-0 text-text-muted" aria-hidden="true" />
+        <span class="min-w-0 flex-1">
+          <span class="block text-body font-semibold text-text-primary">Kelola Beswan</span>
+          <span class="block text-caption text-text-muted">Lihat riwayat & betulkan catatan presensi</span>
+        </span>
+        <ChevronRight :size="16" :stroke-width="2.2" class="shrink-0 text-text-muted" aria-hidden="true" />
       </NuxtLink>
 
       <NuxtLink to="/bph/agenda" class="ds-tap flex items-center gap-3.5 px-4 py-3.5">

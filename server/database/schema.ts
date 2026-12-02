@@ -94,6 +94,12 @@ export const attendances = pgTable('attendances', {
   pointsEarned: numeric('points_earned', { precision: 5, scale: 1 }).notNull().default('0'),
   method: varchar('method', { length: 12 }),
   note: text('note'),
+  /* Jejak koreksi manual oleh BPH. Catatan ini penting karena perubahan
+     status presensi ikut menentukan rekomendasi Surat Peringatan yang
+     dikirim ke Yayasan, sehingga harus bisa ditelusuri siapa yang mengubah
+     dan kapan. */
+  correctedBy: uuid('corrected_by').references(() => users.id),
+  correctedAt: timestamp('corrected_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => ({
   /* Indeks komposit (user_id, event_id) - anti presensi ganda & verifikasi cepat */
