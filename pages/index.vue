@@ -212,9 +212,14 @@ function onVisible() {
         </div>
       </section>
 
-      <!-- Jika belum ada agenda dibuka, tampilkan Hero Status Kehadiran (#A3F752 + #111111, tanpa gradasi) -->
+      <!-- Hero Status Kehadiran, tampil persis ketika kartu agenda di atas tidak tampil.
+           Syaratnya sengaja memakai `active`/`visibleDone` (yang benar-benar dirender),
+           bukan `activeEvents` mentah: agenda yang sudah dihadiri lalu disembunyikan
+           tetap mengisi `activeEvents`, sehingga dulu Beranda bisa kehilangan kartu
+           teratasnya sama sekali, dan hero sempat berkedip lalu hilang saat data segar
+           tiba. (#A3F752 + #111111, tanpa gradasi) -->
       <section
-        v-if="!data?.activeEvents?.length && recap"
+        v-if="!active.length && !visibleDone.length && recap"
         class="ds-rise mb-3 overflow-hidden bg-[#A3F752] p-5 text-[#111111]"
         style="border-radius: 24px"
       >

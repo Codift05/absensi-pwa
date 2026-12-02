@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  QrCode, KeyRound, CameraOff, Zap, ZapOff, RotateCcw, PartyPopper,
+  QrCode, KeyRound, CameraOff, Zap, ZapOff, RotateCcw, PartyPopper, Info,
 } from 'lucide-vue-next'
 import { errMessage, fmtPoints } from '~/utils/format'
 
@@ -14,6 +14,8 @@ const mode = ref<Mode>(route.query.mode === 'pin' ? 'pin' : 'qr')
 
 const videoEl = ref<HTMLVideoElement | null>(null)
 const cameraError = ref<string | null>(null)
+/** Penolakan yang tidak akan berubah walau dipindai ulang (sudah hadir, sesi ditutup). */
+const blockedReason = ref<string | null>(null)
 const hasFlash = ref(false)
 const flashOn = ref(false)
 const submitting = ref(false)
@@ -32,6 +34,7 @@ let scanner: { start: () => Promise<void>; stop: () => void; destroy: () => void
 
 async function startScanner() {
   if (!import.meta.client || mode.value !== 'qr' || !videoEl.value) return
+  if (blockedReason.value) return
   cameraError.value = null
 
   try {
@@ -80,8 +83,23 @@ async function toggleFlash() {
 
 let locked = false
 
+/* QR panitia tetap terpampang di layar selama 20 detik. Tanpa penjagaan di bawah,
+   pemindai yang dihidupkan ulang setelah gagal akan langsung membaca kode yang
+   sama, mengirim ulang, dan gagal lagi; beswan melihat pesan galat yang sama
+   bertumpuk terus-menerus. Satu payload karena itu hanya diproses sekali. */
+let lastPayload: string | null = null
+
+/** Status yang tidak akan berubah walau dipindai berapa kali pun. */
+const TERMINAL_STATUS = new Set([409, 423])
+
+function statusOf(e: unknown): number {
+  const a = e as { statusCode?: number; response?: { status?: number }; data?: { statusCode?: number } }
+  return a?.statusCode ?? a?.response?.status ?? a?.data?.statusCode ?? 0
+}
+
 async function onDecoded(payload: string) {
-  if (locked) return
+  if (locked || blockedReason.value || payload === lastPayload) return
+  lastPayload = payload
   locked = true
   stopScanner()
   await submit({ mode: 'QR', payload })
@@ -111,9 +129,19 @@ async function submit(body: { mode: 'QR' | 'PIN'; payload?: string; pin?: string
     if (import.meta.client && 'vibrate' in navigator) navigator.vibrate?.(60)
     toast.success('Presensi berhasil tercatat.')
   } catch (e) {
-    toast.error(errMessage(e, 'Presensi gagal. Coba lagi.'))
+    const pesan = errMessage(e, 'Presensi gagal. Coba lagi.')
     pin.value = ['', '', '', '', '', '']
-    if (mode.value === 'qr') setTimeout(startScanner, 600)
+
+    if (TERMINAL_STATUS.has(statusOf(e))) {
+      /* Sudah tercatat hadir, atau presensinya belum/sudah ditutup. Memindai ulang
+         tidak mengubah apa pun, jadi pemindai dihentikan dan alasannya ditahan di
+         layar supaya terbaca, bukan lewat sebagai notifikasi sekilas. */
+      blockedReason.value = pesan
+      stopScanner()
+    } else {
+      toast.error(pesan)
+      if (mode.value === 'qr') setTimeout(startScanner, 800)
+    }
   } finally {
     submitting.value = false
   }
@@ -162,6 +190,8 @@ onBeforeUnmount(stopScanner)
 
 function reset() {
   result.value = null
+  blockedReason.value = null
+  lastPayload = null
   pin.value = ['', '', '', '', '', '']
   if (mode.value === 'qr') startScanner()
 }
@@ -247,9 +277,22 @@ function reset() {
             <button type="button" class="ds-btn-ghost ds-tap" @click="startScanner">Coba lagi</button>
           </div>
 
+          <!-- Penolakan yang menetap: memindai ulang tidak akan mengubahnya -->
+          <div
+            v-if="blockedReason"
+            class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-ink px-8 text-center"
+          >
+            <Info :size="34" :stroke-width="1.8" class="text-white/70" aria-hidden="true" />
+            <p class="text-body text-[#D4D4D8]">{{ blockedReason }}</p>
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <NuxtLink to="/" class="ds-btn-primary ds-tap">Kembali ke Beranda</NuxtLink>
+              <button type="button" class="ds-btn-ghost ds-tap" @click="reset">Pindai lagi</button>
+            </div>
+          </div>
+
           <!-- Lampu kilat -->
           <button
-            v-if="hasFlash && !cameraError"
+            v-if="hasFlash && !cameraError && !blockedReason"
             type="button"
             class="ds-tap absolute bottom-4 right-4 ds-icon-pill bg-black/45 text-white backdrop-blur"
             :aria-label="flashOn ? 'Matikan lampu' : 'Nyalakan lampu'"
@@ -259,7 +302,7 @@ function reset() {
           </button>
         </div>
 
-        <p class="mt-4 text-center text-body text-text-muted">
+        <p v-if="!blockedReason && !cameraError" class="mt-4 text-center text-body text-text-muted">
           Arahkan kamera ke QR Code di layar panitia.<br>
           Kode berganti otomatis setiap 20 detik.
         </p>
@@ -273,6 +316,14 @@ function reset() {
 
       <!-- Input PIN -->
       <div v-show="mode === 'pin'" class="flex flex-1 flex-col">
+        <div
+          v-if="blockedReason"
+          class="mb-3 flex items-start gap-2.5 rounded-[18px] bg-amber-tint px-4 py-3"
+        >
+          <Info :size="15" :stroke-width="2.2" class="mt-0.5 shrink-0 text-amber-ink" aria-hidden="true" />
+          <p class="text-caption text-amber-ink">{{ blockedReason }}</p>
+        </div>
+
         <div class="ds-card p-4 text-center">
           <KeyRound :size="24" :stroke-width="1.9" class="mx-auto text-emerald-deep" aria-hidden="true" />
           <h2 class="mt-2.5 text-h2 font-bold text-text-primary">PIN Sesi Kegiatan</h2>

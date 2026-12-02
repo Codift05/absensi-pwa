@@ -25,7 +25,11 @@ const form = reactive({
 
 const selectable = computed(() => data.value?.selectableEvents ?? [])
 const quota = computed(() => data.value?.quota)
-const quotaFull = computed(() => (quota.value?.remaining ?? 0) <= 0)
+/* Selama kuota belum tiba dari server, keadaannya BELUM DIKETAHUI, bukan habis.
+   Menganggapnya habis membuat halaman sempat menuduh beswan kehabisan jatah izin
+   dan mengunci tombol Ajukan, padahal datanya masih dalam perjalanan. */
+const quotaFull = computed(() => !!quota.value && quota.value.remaining <= 0)
+const quotaUnknown = computed(() => !quota.value)
 
 const picked = computed(() => selectable.value.find(e => e.id === form.eventId))
 
@@ -84,6 +88,13 @@ async function submit() {
       @retry="refresh()"
     />
 
+    <UiLoadingBlock
+      v-if="!error && quotaUnknown"
+      what="kuota dan riwayat izin"
+      :rows="2"
+      class="mb-4"
+    />
+
     <!-- Kartu Kuota (#A3F752 + #111111, tanpa gradasi) -->
     <section
       v-if="quota"
@@ -129,7 +140,7 @@ async function submit() {
     </p>
 
     <!-- Daftar pengajuan (dikelompokkan dalam satu permukaan putih bersih) -->
-    <h2 class="mb-2 text-body font-semibold text-text-primary">Riwayat Pengajuan</h2>
+    <h2 v-if="!quotaUnknown" class="mb-2 text-body font-semibold text-text-primary">Riwayat Pengajuan</h2>
 
     <div v-if="data?.items?.length" class="ds-card divide-y divide-hairline overflow-hidden" style="border-radius:22px">
       <article v-for="it in data.items" :key="it.id" class="px-4 py-3.5">
