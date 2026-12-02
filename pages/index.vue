@@ -366,7 +366,7 @@ function onVisible() {
             {{ isBph ? 'Kelola Paguyuban (BPH)' : statusLabel }}
           </p>
           <p class="text-caption text-text-muted truncate">
-            {{ isBph ? 'Dashboard BPH, agenda, verifikasi & laporan' : `${recap?.hadir ?? 0} hadir dari ${recap?.totalEvents ?? 0} kegiatan` }}
+            {{ isBph ? 'Dashboard BPH, agenda, verifikasi & laporan' : `${recap?.hadir ?? 0} hadir dari ${recap?.accountableEvents ?? 0} kegiatan` }}
           </p>
         </div>
 

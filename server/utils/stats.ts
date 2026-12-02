@@ -44,7 +44,14 @@ export interface BeswanRecap {
   izin: number
   alfa: number
   belum: number
+  /** Jumlah kegiatan terlaksana se-paguyuban pada periode ini. */
   totalEvents: number
+  /**
+   * Jumlah kegiatan yang menjadi tanggungan beswan ini, yaitu yang sudah
+   * ditutup ketika ia memang sudah terdaftar. Inilah penyebut persentase
+   * keaktifannya, bukan totalEvents.
+   */
+  accountableEvents: number
   attendancePoints: number
   bonusPoints: number
   totalPoints: number
@@ -177,7 +184,18 @@ export async function recapBeswan(period: PeriodFilter, userId?: string): Promis
     const alfa = Number(r.alfa)
     const attendancePoints = round1(Number(r.attendance_points))
     const bonus = round1(Number(r.bonus_points))
-    const percent = attendancePercentage(hadir, izin, totalEvents)
+    /*
+     * Penyebut persentase memakai jumlah kegiatan yang benar-benar menjadi
+     * tanggungan beswan ini, bukan seluruh kegiatan paguyuban.
+     *
+     * Saat sebuah agenda ditutup, sistem membuat satu baris untuk setiap
+     * beswan aktif, sehingga hadir + izin + alfa tepat sama dengan jumlah
+     * kegiatan yang ia tanggung. Beswan yang baru bergabung setelah sebuah
+     * agenda ditutup tidak punya baris untuk agenda itu, dan memang tidak
+     * adil bila ia dinilai atas kegiatan yang terjadi sebelum ia terdaftar.
+     */
+    const accountableEvents = hadir + izin + alfa
+    const percent = attendancePercentage(hadir, izin, accountableEvents)
     const level = spLevelFromAlfa(alfa)
 
     return {
@@ -190,8 +208,9 @@ export async function recapBeswan(period: PeriodFilter, userId?: string): Promis
       hadir,
       izin,
       alfa,
-      belum: Math.max(0, totalEvents - hadir - izin - alfa),
+      belum: Math.max(0, totalEvents - accountableEvents),
       totalEvents,
+      accountableEvents,
       attendancePoints,
       bonusPoints: bonus,
       totalPoints: round1(attendancePoints + bonus),
