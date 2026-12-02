@@ -117,15 +117,28 @@ export async function recapBeswan(period: PeriodFilter, userId?: string): Promis
       COALESCE(l.used, 0)::int              AS leave_used
     FROM users u
     LEFT JOIN (
+      /*
+       * Poin dan cacah kehadiran sengaja memakai cakupan yang BERBEDA.
+       *
+       * Poin dijumlahkan dari semua presensi, termasuk kegiatan yang
+       * presensinya masih dibuka. Beswan sudah memindai dan poinnya sudah
+       * tercatat di Riwayat, jadi menahannya sampai panitia menutup agenda
+       * membuat Total Poin tampak tidak cocok dengan daftar riwayatnya.
+       *
+       * Cacah hadir/izin/alfa tetap hanya dari kegiatan yang sudah ditutup,
+       * karena penyebut persentase keaktifan adalah jumlah kegiatan
+       * terlaksana. Memasukkan kegiatan berjalan ke pembilang tanpa ikut di
+       * penyebut akan menghasilkan persentase di atas 100%.
+       */
       SELECT
         att.user_id,
-        COUNT(*) FILTER (WHERE att.status = 'HADIR') AS hadir,
-        COUNT(*) FILTER (WHERE att.status = 'IZIN')  AS izin,
-        COUNT(*) FILTER (WHERE att.status = 'ALFA')  AS alfa,
-        SUM(att.points_earned)                       AS points
+        COUNT(*) FILTER (WHERE att.status = 'HADIR' AND e.status = 'CLOSED') AS hadir,
+        COUNT(*) FILTER (WHERE att.status = 'IZIN'  AND e.status = 'CLOSED') AS izin,
+        COUNT(*) FILTER (WHERE att.status = 'ALFA'  AND e.status = 'CLOSED') AS alfa,
+        SUM(att.points_earned)                                               AS points
       FROM attendances att
       JOIN events e ON e.id = att.event_id
-      WHERE e.status = 'CLOSED'
+      WHERE e.status <> 'UPCOMING'
         ${dFrom ? sql`AND e.event_date >= ${dFrom}` : sql``}
         ${dTo ? sql`AND e.event_date <= ${dTo}` : sql``}
       GROUP BY att.user_id
