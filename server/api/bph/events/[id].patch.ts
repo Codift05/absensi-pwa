@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { useDb, schema } from '~~/server/database'
 import { requireBph } from '~~/server/utils/auth'
 import { readRows } from '~~/server/utils/stats'
@@ -19,6 +19,8 @@ interface Result {
   status: 'OPEN' | 'CLOSED'
   markedIzin: number
   markedAlfa: number
+  /** Jumlah baris ALFA yang dihapus saat presensi dibuka kembali. */
+  clearedAlfa: number
 }
 
 export default defineEventHandler(async (event): Promise<Result> => {
@@ -31,10 +33,25 @@ export default defineEventHandler(async (event): Promise<Result> => {
   if (!ev) throw createError({ statusCode: 404, statusMessage: 'Agenda tidak ditemukan.' })
 
   if (body?.action === 'OPEN' || body?.action === 'REOPEN') {
+    /*
+     * Membuka kembali presensi berarti status ketidakhadiran belum final:
+     * beswan yang tadinya ditandai ALFA masih punya kesempatan memindai.
+     * Baris ALFA karena itu dihapus, dan akan dibuat ulang otomatis saat
+     * agenda ditutup lagi. Hanya ALFA yang disentuh; catatan HADIR dan IZIN
+     * dibiarkan utuh karena keduanya hasil tindakan nyata.
+     */
+    const cleared = await db.delete(schema.attendances)
+      .where(and(
+        eq(schema.attendances.eventId, id),
+        eq(schema.attendances.status, 'ALFA'),
+      ))
+      .returning({ id: schema.attendances.id })
+
     await db.update(schema.events)
       .set({ status: 'OPEN', closedAt: null })
       .where(eq(schema.events.id, id))
-    return { ok: true, status: 'OPEN', markedIzin: 0, markedAlfa: 0 }
+
+    return { ok: true, status: 'OPEN', markedIzin: 0, markedAlfa: 0, clearedAlfa: cleared.length }
   }
 
   if (body?.action !== 'CLOSE') {
@@ -78,5 +95,5 @@ export default defineEventHandler(async (event): Promise<Result> => {
     .set({ status: 'CLOSED', closedAt: new Date() })
     .where(eq(schema.events.id, id))
 
-  return { ok: true, status: 'CLOSED', markedIzin: Number(izin), markedAlfa: Number(alfa) }
+  return { ok: true, status: 'CLOSED', markedIzin: Number(izin), markedAlfa: Number(alfa), clearedAlfa: 0 }
 })

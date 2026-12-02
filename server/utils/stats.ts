@@ -135,7 +135,15 @@ export async function recapBeswan(period: PeriodFilter, userId?: string): Promis
         COUNT(*) FILTER (WHERE att.status = 'HADIR' AND e.status = 'CLOSED') AS hadir,
         COUNT(*) FILTER (WHERE att.status = 'IZIN'  AND e.status = 'CLOSED') AS izin,
         COUNT(*) FILTER (WHERE att.status = 'ALFA'  AND e.status = 'CLOSED') AS alfa,
-        SUM(att.points_earned)                                               AS points
+        /*
+         * Pada kegiatan yang masih dibuka, potongan ALFA belum final karena
+         * beswan masih bisa memindai. Hanya poin yang benar-benar sudah
+         * diperoleh (HADIR, dan IZIN yang bernilai nol) yang dijumlahkan.
+         * Setelah agenda ditutup, seluruh nilai termasuk potongan ikut masuk.
+         */
+        SUM(att.points_earned) FILTER (
+          WHERE e.status = 'CLOSED' OR att.status <> 'ALFA'
+        )                                                                    AS points
       FROM attendances att
       JOIN events e ON e.id = att.event_id
       WHERE e.status <> 'UPCOMING'
