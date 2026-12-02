@@ -54,11 +54,17 @@ export default defineEventHandler(async (event) => {
     db.execute(sql`
       SELECT
         to_char(e.event_date, 'YYYY-MM')                     AS bulan,
-        COALESCE(SUM(a.points_earned), 0)::numeric           AS poin,
+        /* Aturannya sama persis dengan Total Poin di recapBeswan: kegiatan
+           yang sedang dibuka ikut dihitung, tetapi potongan ALFA-nya belum,
+           karena beswan masih bisa memindai. Kalau grafik ini memakai aturan
+           berbeda, angkanya tidak akan cocok dengan kartu Total Poin. */
+        COALESCE(SUM(a.points_earned) FILTER (
+          WHERE e.status = 'CLOSED' OR a.status <> 'ALFA'
+        ), 0)::numeric                                       AS poin,
         COUNT(*) FILTER (WHERE a.status = 'HADIR')::int      AS hadir
       FROM attendances a
       JOIN events e ON e.id = a.event_id
-      WHERE a.user_id = ${session.sub} AND e.status = 'CLOSED'
+      WHERE a.user_id = ${session.sub} AND e.status <> 'UPCOMING'
       GROUP BY 1
       ORDER BY 1 DESC
       LIMIT 6
