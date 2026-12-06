@@ -48,16 +48,51 @@ const TYPE_LABEL = {
   DARURAT_HARI_H: 'Izin Darurat (Hari-H)',
 } as const
 
-function openSheet() {
+function openSheet(eventId?: string) {
   if (quotaFull.value) {
     toast.error('Kuota izin 8 kali sudah habis. Pengajuan baru tidak dapat diproses.')
     return
   }
-  form.eventId = selectable.value[0]?.id ?? ''
+  form.eventId = eventId ?? selectable.value[0]?.id ?? ''
   form.reason = ''
   form.letterUrl = ''
   sheetOpen.value = true
 }
+
+/* ---------------------------------------------------------------------------
+   Masuk langsung dari kartu "Agenda Berikutnya" di Beranda: ?event=<id>
+
+   Beswan yang baru melihat agenda baru dan ingin izin seharusnya tidak perlu
+   mencari kegiatan itu lagi di dalam daftar. Bila agendanya memang tidak bisa
+   diajukan, alasannya disebutkan, bukan dibiarkan membuka formulir kosong.
+   --------------------------------------------------------------------------- */
+
+const route = useRoute()
+const router = useRouter()
+let prefilled = false
+
+watch(data, (d) => {
+  if (!d || prefilled) return
+  const wanted = String(route.query.event ?? '').trim()
+  if (!wanted) return
+  prefilled = true
+
+  /* Parameter dibuang dari URL supaya memuat ulang halaman tidak membuka
+     formulir ini lagi di luar kehendak beswan. */
+  router.replace({ query: {} })
+
+  if (selectable.value.some(e => e.id === wanted)) {
+    openSheet(wanted)
+    return
+  }
+
+  const sudah = d.items.find(i => i.eventId === wanted)
+  if (sudah) {
+    toast.info(`Izin untuk "${sudah.title}" sudah pernah diajukan dan berstatus ${STATUS_UI[sudah.approvalStatus].label.toLowerCase()}.`)
+  } else {
+    toast.error('Agenda itu sudah tidak dapat diajukan izin.')
+  }
+}, { immediate: true })
 
 async function submit() {
   if (submitting.value) return
@@ -117,7 +152,7 @@ async function submit() {
           type="button"
           class="ds-tap flex h-10 shrink-0 items-center gap-1 rounded-full bg-[#111111] px-4 text-caption font-semibold text-white disabled:opacity-50"
           :disabled="quotaFull"
-          @click="openSheet"
+          @click="openSheet()"
         >
           <Plus :size="15" :stroke-width="2.4" aria-hidden="true" /> Ajukan
         </button>

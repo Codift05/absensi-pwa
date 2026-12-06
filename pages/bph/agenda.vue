@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   CalendarPlus, Plus, MonitorPlay, Play, Square, Search, Loader2,
+  Pencil, Trash2, AlertTriangle,
 } from 'lucide-vue-next'
 import { errMessage } from '~/utils/format'
 
@@ -72,21 +73,138 @@ const form = reactive({
 
 const spec = computed(() => CATEGORIES.find(c => c.code === form.category)!)
 
-async function createEvent() {
+/* ------------------------------------------------- Buat & ubah agenda */
+
+type Agenda = NonNullable<typeof data.value>['items'][number]
+
+const editing = ref<Agenda | null>(null)
+const isEdit = computed(() => editing.value !== null)
+
+function resetForm() {
+  form.title = ''
+  form.description = ''
+  form.category = 'RAPAT_OFF'
+  form.eventDate = today
+  form.startTime = '19:00'
+  form.endTime = ''
+  form.location = ''
+  form.authMode = 'QR'
+  form.openNow = false
+}
+
+function openCreate() {
+  editing.value = null
+  resetForm()
+  sheetOpen.value = true
+}
+
+function openEdit(ev: Agenda) {
+  editing.value = ev
+  form.title = ev.title
+  form.description = ev.description ?? ''
+  form.category = ev.category as typeof form.category
+  form.eventDate = ev.eventDate
+  form.startTime = ev.startTime
+  form.endTime = ev.endTime ?? ''
+  form.location = ev.location ?? ''
+  form.authMode = ev.authMode as 'QR' | 'PIN'
+  form.openNow = false
+  sheetOpen.value = true
+}
+
+/** Peringatan yang muncul di formulir saat perubahan akan memicu hitung ulang. */
+const dampakUbah = computed(() => {
+  const ev = editing.value
+  if (!ev) return null
+  const tercatat = ev.hadir + ev.izin + ev.alfa
+  if (tercatat === 0) return null
+
+  const ubahWaktu = ev.eventDate !== form.eventDate || ev.startTime !== form.startTime
+  const ubahKategori = ev.category !== form.category
+  if (!ubahWaktu && !ubahKategori) return null
+
+  const sebab: string[] = []
+  if (ubahWaktu) sebab.push('jam mulai')
+  if (ubahKategori) sebab.push('kategori')
+  return `Mengubah ${sebab.join(' dan ')} membuat ${tercatat} catatan presensi dihitung ulang `
+    + 'menurut Pasal 13. Poin beswan pada agenda ini akan berubah.'
+})
+
+async function saveEvent() {
   if (submitting.value) return
   submitting.value = true
   try {
-    await $fetch('/api/bph/events', { method: 'POST', body: { ...form } })
-    toast.success('Agenda berhasil dibuat.')
+    if (editing.value) {
+      const res = await $fetch(`/api/bph/events/${editing.value.id}`, {
+        method: 'PUT',
+        body: { ...form },
+      })
+      toast.success(ringkasHasilUbah(res))
+    } else {
+      await $fetch('/api/bph/events', { method: 'POST', body: { ...form } })
+      toast.success('Agenda dibuat. Beswan langsung melihatnya di Beranda.')
+    }
     sheetOpen.value = false
-    form.title = ''
-    form.description = ''
-    form.location = ''
+    editing.value = null
+    resetForm()
     await refresh()
   } catch (e) {
-    toast.error(errMessage(e, 'Agenda gagal dibuat.'))
+    toast.error(errMessage(e, isEdit.value ? 'Agenda gagal diubah.' : 'Agenda gagal dibuat.'))
   } finally {
     submitting.value = false
+  }
+}
+
+function ringkasHasilUbah(res: {
+  rowsRecalculated: number; alfaRemoved: number; alfaAdded: number
+}): string {
+  const bagian: string[] = []
+  if (res.rowsRecalculated) bagian.push(`${res.rowsRecalculated} presensi dihitung ulang`)
+  if (res.alfaRemoved) bagian.push(`${res.alfaRemoved} alfa dihapus`)
+  if (res.alfaAdded) bagian.push(`${res.alfaAdded} alfa dicatat`)
+  return bagian.length ? `Agenda diperbarui · ${bagian.join(', ')}.` : 'Agenda diperbarui.'
+}
+
+/* ------------------------------------------------------- Hapus agenda */
+
+interface Dampak { hadir: number; izin: number; alfa: number; leaves: number; total: number }
+
+const hapus = ref<{ id: string; title: string; dateLabel: string; dampak: Dampak } | null>(null)
+const deleting = ref(false)
+
+/** Ketukan pertama hanya menanyakan: server menolak dan mengirim rinciannya. */
+async function askDelete(ev: Agenda) {
+  if (busyId.value) return
+  busyId.value = ev.id
+  try {
+    await $fetch(`/api/bph/events/${ev.id}`, { method: 'DELETE' })
+    await refresh()
+  } catch (e) {
+    const d = (e as { data?: { data?: { needsConfirm?: boolean; event?: { id: string; title: string; dateLabel: string }; dampak?: Dampak } } })?.data?.data
+    if (d?.needsConfirm && d.event && d.dampak) {
+      hapus.value = { ...d.event, dampak: d.dampak }
+    } else {
+      toast.error(errMessage(e, 'Agenda gagal dihapus.'))
+    }
+  } finally {
+    busyId.value = null
+  }
+}
+
+async function confirmDelete() {
+  if (!hapus.value || deleting.value) return
+  deleting.value = true
+  try {
+    const res = await $fetch(`/api/bph/events/${hapus.value.id}?force=1`, { method: 'DELETE' })
+    toast.success(res.dampak.total
+      ? `"${res.deleted.title}" dihapus beserta ${res.dampak.total} catatan terkait.`
+      : `"${res.deleted.title}" dihapus.`)
+    hapus.value = null
+    await refresh()
+  } catch (e) {
+    toast.error(errMessage(e, 'Agenda gagal dihapus.'))
+  } finally {
+    deleting.value = false
   }
 }
 
@@ -120,7 +238,7 @@ async function setStatus(id: string, action: 'OPEN' | 'CLOSE') {
           class="ds-tap ds-icon-btn bg-[#A3F752] text-[#111111]"
           style="width:40px;height:40px"
           aria-label="Buat agenda baru"
-          @click="sheetOpen = true"
+          @click="openCreate"
         >
           <Plus :size="18" :stroke-width="2.4" />
         </button>
@@ -134,7 +252,7 @@ async function setStatus(id: string, action: 'OPEN' | 'CLOSE') {
         v-model="search"
         type="search"
         placeholder="Cari agenda atau lokasi…"
-        class="w-full rounded-full bg-surface py-2.5 pl-10 pr-4 text-caption text-text-primary placeholder:text-text-muted outline-none"
+        class="w-full rounded-full bg-surface py-2.5 pl-10 pr-4 text-[16px] leading-[22px] text-text-primary placeholder:text-text-muted outline-none"
       >
     </div>
 
@@ -163,15 +281,18 @@ async function setStatus(id: string, action: 'OPEN' | 'CLOSE') {
             </p>
 
             <!-- Baris ringkas: kategori/rekap + aksi kompak tanpa tombol raksasa -->
-            <div class="mt-2 flex items-center justify-between gap-2">
-              <span class="text-[11px] text-text-muted truncate">
+            <!-- Membungkus bila perlu: baris yang presensinya dibuka membawa
+                 dua tombol tambahan, dan tanpa ini keterangan kategorinya
+                 terpotong sampai tinggal sepenggal kata. -->
+            <div class="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+              <span class="min-w-[9rem] flex-1 text-[11px] text-text-muted truncate">
                 {{ ev.categoryLabel }} · +{{ ev.basePoints }} pt
                 <template v-if="ev.status !== 'UPCOMING'">
                   · {{ ev.hadir }}H {{ ev.izin }}I {{ ev.alfa }}A
                 </template>
               </span>
 
-              <div class="flex shrink-0 items-center gap-1.5">
+              <div class="ml-auto flex shrink-0 items-center gap-1.5">
                 <NuxtLink
                   v-if="ev.status === 'OPEN'"
                   :to="`/bph/proyektor/${ev.id}`"
@@ -211,6 +332,28 @@ async function setStatus(id: string, action: 'OPEN' | 'CLOSE') {
                 >
                   <Play :size="11" :stroke-width="2.2" /> Buka lagi
                 </button>
+
+                <span class="mx-0.5 h-4 w-px bg-hairline" aria-hidden="true" />
+
+                <button
+                  type="button"
+                  class="ds-tap flex h-9 w-9 items-center justify-center rounded-full text-text-muted hover:bg-canvas hover:text-ink"
+                  :aria-label="`Ubah agenda ${ev.title}`"
+                  @click="openEdit(ev)"
+                >
+                  <Pencil :size="14" :stroke-width="2.2" />
+                </button>
+
+                <button
+                  type="button"
+                  class="ds-tap flex h-9 w-9 items-center justify-center rounded-full text-text-muted hover:bg-coral-tint hover:text-coral-ink"
+                  :aria-label="`Hapus agenda ${ev.title}`"
+                  :disabled="busyId === ev.id"
+                  @click="askDelete(ev)"
+                >
+                  <Loader2 v-if="busyId === ev.id" :size="14" class="animate-spin" />
+                  <Trash2 v-else :size="14" :stroke-width="2.2" />
+                </button>
               </div>
             </div>
           </div>
@@ -237,9 +380,13 @@ async function setStatus(id: string, action: 'OPEN' | 'CLOSE') {
       >Berikutnya</button>
     </div>
 
-    <!-- Formulir agenda -->
-    <UiBottomSheet :open="sheetOpen" title="Buat Agenda Baru" @close="sheetOpen = false">
-      <form class="space-y-4" @submit.prevent="createEvent">
+    <!-- Formulir agenda: dipakai untuk membuat maupun mengubah -->
+    <UiBottomSheet
+      :open="sheetOpen"
+      :title="isEdit ? 'Ubah Agenda' : 'Buat Agenda Baru'"
+      @close="sheetOpen = false; editing = null"
+    >
+      <form class="space-y-4" @submit.prevent="saveEvent">
         <div>
           <label for="t" class="mb-1.5 block text-caption font-semibold text-text-primary">Nama Agenda</label>
           <input id="t" v-model="form.title" required placeholder="Rapat Rutin Kepanitiaan" class="ds-input">
@@ -296,7 +443,7 @@ async function setStatus(id: string, action: 'OPEN' | 'CLOSE') {
           </div>
         </div>
 
-        <label class="flex items-center justify-between gap-3 rounded-2xl bg-canvas px-4 py-3">
+        <label v-if="!isEdit" class="flex items-center justify-between gap-3 rounded-2xl bg-canvas px-4 py-3">
           <span class="min-w-0">
             <span class="block text-caption font-semibold text-text-primary">Langsung buka presensi</span>
             <span class="block text-caption text-text-muted">Beswan dapat memindai QR segera setelah dibuat</span>
@@ -304,11 +451,69 @@ async function setStatus(id: string, action: 'OPEN' | 'CLOSE') {
           <input v-model="form.openNow" type="checkbox" class="h-5 w-5 accent-[#A3F752]">
         </label>
 
+        <p v-else class="text-caption text-text-muted">
+          Status presensi tidak diubah dari sini. Pakai tombol Buka atau Tutup pada daftar agenda.
+        </p>
+
+        <!-- Peringatan hanya muncul bila perubahannya memang mengubah angka -->
+        <div v-if="dampakUbah" class="flex items-start gap-2.5 rounded-[18px] bg-amber-tint px-4 py-3">
+          <AlertTriangle :size="15" :stroke-width="2.2" class="mt-0.5 shrink-0 text-amber-ink" aria-hidden="true" />
+          <p class="text-[11px] text-amber-ink">{{ dampakUbah }}</p>
+        </div>
+
         <button type="submit" class="ds-btn-dark ds-tap w-full" :disabled="submitting">
-          <CalendarPlus :size="18" :stroke-width="2.2" />
-          {{ submitting ? 'Menyimpan…' : 'Simpan Agenda' }}
+          <component :is="isEdit ? Pencil : CalendarPlus" :size="18" :stroke-width="2.2" />
+          {{ submitting ? 'Menyimpan…' : isEdit ? 'Simpan Perubahan' : 'Simpan Agenda' }}
         </button>
       </form>
+    </UiBottomSheet>
+
+    <!-- Konfirmasi hapus: menyebut persis apa yang ikut hilang -->
+    <UiBottomSheet :open="!!hapus" title="Hapus Agenda" @close="hapus = null">
+      <div v-if="hapus" class="space-y-4">
+        <div class="rounded-2xl bg-canvas px-4 py-3">
+          <p class="text-caption font-semibold text-text-primary">{{ hapus.title }}</p>
+          <p class="text-[11px] text-text-muted">{{ hapus.dateLabel }}</p>
+        </div>
+
+        <div v-if="hapus.dampak.total" class="flex items-start gap-2.5 rounded-[18px] bg-coral-tint px-4 py-3">
+          <AlertTriangle :size="15" :stroke-width="2.2" class="mt-0.5 shrink-0 text-coral-ink" aria-hidden="true" />
+          <div class="min-w-0">
+            <p class="text-caption font-semibold text-coral-ink">Ikut terhapus permanen</p>
+            <ul class="mt-1 space-y-0.5 text-[11px] text-coral-ink">
+              <li v-if="hapus.dampak.hadir">{{ hapus.dampak.hadir }} catatan hadir beserta poinnya</li>
+              <li v-if="hapus.dampak.izin">{{ hapus.dampak.izin }} presensi berstatus izin</li>
+              <li v-if="hapus.dampak.alfa">{{ hapus.dampak.alfa }} alfa, ikut mengubah hitungan SP</li>
+              <li v-if="hapus.dampak.leaves">{{ hapus.dampak.leaves }} pengajuan surat izin</li>
+            </ul>
+            <p class="mt-1.5 text-[11px] text-coral-ink">
+              Poin dan persentase keaktifan beswan yang terlibat akan berubah. Tindakan ini
+              tidak dapat dibatalkan.
+            </p>
+          </div>
+        </div>
+
+        <p v-else class="text-caption text-text-muted">
+          Agenda ini belum punya satu pun catatan presensi maupun pengajuan izin,
+          jadi tidak ada data beswan yang ikut hilang.
+        </p>
+
+        <div class="flex gap-2">
+          <button type="button" class="ds-btn-ghost ds-tap flex-1" :disabled="deleting" @click="hapus = null">
+            Batal
+          </button>
+          <button
+            type="button"
+            class="ds-tap flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-coral-ink px-4 py-3 text-body font-semibold text-white disabled:opacity-50"
+            :disabled="deleting"
+            @click="confirmDelete"
+          >
+            <Loader2 v-if="deleting" :size="17" class="animate-spin" />
+            <Trash2 v-else :size="17" :stroke-width="2.2" />
+            {{ deleting ? 'Menghapus…' : 'Hapus' }}
+          </button>
+        </div>
+      </div>
     </UiBottomSheet>
 
   </UiScreen>

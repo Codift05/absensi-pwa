@@ -407,10 +407,13 @@ function onVisible() {
       <section v-if="data?.upcoming?.length" class="mb-2">
         <h2 class="mb-2 text-body font-semibold text-text-primary">Agenda Berikutnya</h2>
         <div class="space-y-2.5">
+          <!-- Tautannya membawa id agenda, sehingga formulir izin langsung
+               terbuka dengan kegiatan ini terpilih: beswan tidak perlu
+               mencarinya lagi di daftar. -->
           <NuxtLink
             v-for="u in data.upcoming"
             :key="u.id"
-            to="/izin"
+            :to="`/izin?event=${u.id}`"
             class="ds-card ds-tap flex items-center gap-3 px-4 py-3.5"
             style="border-radius:22px"
           >

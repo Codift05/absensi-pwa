@@ -30,6 +30,8 @@ export default defineEventHandler(async (event) => {
   const rows = await db.select({
     id: schema.events.id,
     title: schema.events.title,
+    /* Ikut dikirim supaya formulir ubah agenda bisa terisi apa adanya. */
+    description: schema.events.description,
     category: schema.events.category,
     basePoints: schema.events.basePoints,
     alfaPenalty: schema.events.alfaPenalty,
