@@ -49,6 +49,8 @@ describe('API Integration Tests (isolated Neon test-suite branch)', () => {
         noReg: bphNoReg,
         fullName: `Test BPH ${runId}`,
         role: 'BPH',
+        isSuperAdmin: true,
+        canManageOrg: true,
         studyGroup: 'REGULER',
         memberStatus: 'PENGURUS',
         passwordHash: pwHash,
@@ -414,5 +416,84 @@ describe('API Integration Tests (isolated Neon test-suite branch)', () => {
     const csvText = await csvRes.text()
     expect(csvText).toContain('Laporan Observasi dan Rekomendasi Paguyuban')
     expect(csvText).toContain('LAMPIRAN PERSENTASE KEAKTIFAN')
+  })
+
+  it('Super Admin grant/revoke izin Kelola Paguyuban, jam masuk mandiri, dan validasi radius GPS opsional 500m', async () => {
+    const superAdmin = createSessionClient()
+    const b1 = createSessionClient()
+    const b2 = createSessionClient()
+
+    await superAdmin.json('POST', '/api/auth/login', { noReg: bphNoReg, password: testPass })
+    await b1.json('POST', '/api/auth/login', { noReg: beswan1NoReg, password: testPass })
+    await b2.json('POST', '/api/auth/login', { noReg: beswan2NoReg, password: testPass })
+
+    // 1. Super Admin memberi izin Kelola Paguyuban ke beswan1 -> langsung bisa akses /api/bph/*
+    expect((await b1.json('POST', '/api/bph/events', {})).status).toBe(403)
+    const grant = await superAdmin.json('PATCH', `/api/bph/members/${beswan1Id}/access`, { canManageOrg: true })
+    expect(grant.status).toBe(200)
+
+    // beswan1 yang kini punya izin Kelola Paguyuban bukan Super Admin -> tidak bisa ubah izin orang lain (403)
+    expect((await b1.json('PATCH', `/api/bph/members/${beswan2Id}/access`, { canManageOrg: true })).status).toBe(403)
+
+    // beswan1 buat agenda offline dengan batas lokasi GPS 500m di titik (1.4561, 124.8266)
+    const today = todayWita()
+    const geoEvRes = await b1.json<{ event: { id: string; secretKey: string; sessionPin: string; radiusMeters: number } }>(
+      'POST',
+      '/api/bph/events',
+      {
+        title: `__TEST_${runId}_Geo500m`,
+        category: 'PAGUYUBAN_OFF',
+        eventDate: today,
+        startTime: '00:01',
+        requireLocation: true,
+        latitude: 1.4561,
+        longitude: 124.8266,
+        radiusMeters: 500,
+        openNow: true,
+      },
+    )
+    expect(geoEvRes.status).toBe(200)
+    const geoEv = geoEvRes.data.event
+    createdEventIds.push(geoEv.id)
+    expect(geoEv.radiusMeters).toBe(500)
+
+    // 2. Super Admin cabut izin beswan1 -> langsung 403 seketika tanpa logout
+    const revoke = await superAdmin.json('PATCH', `/api/bph/members/${beswan1Id}/access`, { canManageOrg: false })
+    expect(revoke.status).toBe(200)
+    expect((await b1.json('POST', '/api/bph/events', {})).status).toBe(403)
+
+    // 3. Uji check-in dengan batas lokasi 500m & jam masuk mandiri
+    const validQr = buildQrPayload(geoEv.id, generateTotp(geoEv.secretKey))
+
+    // Tanpa koordinat -> 400 LOCATION_REQUIRED
+    const noGeo = await b2.json('POST', '/api/beswan/checkin', { mode: 'QR', payload: validQr, arrivedAt: '00:05' })
+    expect(noGeo.status).toBe(400)
+
+    // Koordinat di luar 500m (~1.1 km) -> 403 OUT_OF_RANGE
+    const farGeo = await b2.json('POST', '/api/beswan/checkin', {
+      mode: 'QR',
+      payload: validQr,
+      arrivedAt: '00:05',
+      latitude: 1.4661,
+      longitude: 124.8266,
+    })
+    expect(farGeo.status).toBe(403)
+
+    // Dalam radius (~111m) + jam masuk mandiri 00:05 (tepat waktu terhadap 00:01 -> 15 poin penuh!)
+    const okGeo = await b2.json<{ ok: boolean; points: number; distanceMeters: number; clock: string }>(
+      'POST',
+      '/api/beswan/checkin',
+      {
+        mode: 'QR',
+        payload: validQr,
+        arrivedAt: '00:05',
+        latitude: 1.4571,
+        longitude: 124.8266,
+      },
+    )
+    expect(okGeo.status).toBe(200)
+    expect(okGeo.data.points).toBe(15)
+    expect(okGeo.data.clock).toBe('00:05')
+    expect(okGeo.data.distanceMeters).toBeLessThanOrEqual(500)
   })
 })

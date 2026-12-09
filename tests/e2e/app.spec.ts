@@ -25,6 +25,8 @@ test.describe('E2E Browser Flows (isolated Neon test-suite branch)', () => {
         noReg: bphNoReg,
         fullName: `E2E BPH ${runId}`,
         role: 'BPH',
+        isSuperAdmin: true,
+        canManageOrg: true,
         studyGroup: 'REGULER',
         memberStatus: 'PENGURUS',
         passwordHash: pwHash,

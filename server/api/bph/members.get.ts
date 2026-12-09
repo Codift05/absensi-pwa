@@ -32,6 +32,8 @@ export default defineEventHandler(async (event) => {
     memberStatus: schema.users.memberStatus,
     role: schema.users.role,
     position: schema.users.position,
+    isSuperAdmin: schema.users.isSuperAdmin,
+    canManageOrg: schema.users.canManageOrg,
   })
     .from(schema.users).where(where)
     .orderBy(asc(schema.users.fullName))

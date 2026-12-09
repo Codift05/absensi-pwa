@@ -5,7 +5,7 @@ type RouteArg = { path: string; fullPath: string }
 describe('middleware/auth.global.ts', () => {
   const navigateToMock = vi.fn((target: unknown) => ({ redirectedTo: target }))
   const fetchMeMock = vi.fn()
-  let userRef: { value: { role: 'BESWAN' | 'BPH' } | null }
+  let userRef: { value: { role: 'BESWAN' | 'BPH'; canManageOrg?: boolean; isSuperAdmin?: boolean } | null }
   let readyRef: { value: boolean }
   let handler: (to: RouteArg) => Promise<unknown>
 
@@ -67,14 +67,25 @@ describe('middleware/auth.global.ts', () => {
     expect(navigateToMock).toHaveBeenCalledWith('/')
   })
 
-  it('melarang BESWAN mengakses rute /bph/* tetapi mengizinkan BPH', async () => {
+  it('melarang user tanpa izin Kelola Paguyuban mengakses /bph/* tetapi mengizinkan pengurus berizin & Super Admin', async () => {
     readyRef.value = true
-    userRef.value = { role: 'BESWAN' }
+    userRef.value = { role: 'BESWAN', canManageOrg: false }
+    await handler({ path: '/bph/agenda', fullPath: '/bph/agenda' })
+    expect(navigateToMock).toHaveBeenCalledWith('/')
+
+    // Role BPH tanpa izin canManageOrg (mis. Bendahara) juga dialihkan ke /
+    navigateToMock.mockClear()
+    userRef.value = { role: 'BPH', canManageOrg: false, isSuperAdmin: false }
     await handler({ path: '/bph/agenda', fullPath: '/bph/agenda' })
     expect(navigateToMock).toHaveBeenCalledWith('/')
 
     navigateToMock.mockClear()
-    userRef.value = { role: 'BPH' }
+    userRef.value = { role: 'BPH', canManageOrg: true }
+    expect(await handler({ path: '/bph/agenda', fullPath: '/bph/agenda' })).toBeUndefined()
+    expect(navigateToMock).not.toHaveBeenCalled()
+
+    navigateToMock.mockClear()
+    userRef.value = { role: 'BPH', isSuperAdmin: true }
     expect(await handler({ path: '/bph/agenda', fullPath: '/bph/agenda' })).toBeUndefined()
     expect(navigateToMock).not.toHaveBeenCalled()
   })

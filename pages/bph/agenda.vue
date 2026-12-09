@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   CalendarPlus, Plus, MonitorPlay, Play, Square, Search, Loader2,
-  Pencil, Trash2, AlertTriangle,
+  Pencil, Trash2, AlertTriangle, MapPin, LocateFixed,
 } from 'lucide-vue-next'
 import { errMessage } from '~/utils/format'
 
@@ -67,9 +67,76 @@ const form = reactive({
   startTime: '19:00',
   endTime: '',
   location: '',
+  requireLocation: false,
+  latitude: null as number | null,
+  longitude: null as number | null,
+  radiusMeters: 500,
   authMode: 'QR' as 'QR' | 'PIN',
   openNow: false,
 })
+
+const coordsInput = ref('')
+const gettingGeo = ref(false)
+const isOnline = computed(() => form.category === 'PAGUYUBAN_ON' || form.category === 'RAPAT_ON')
+
+watch(isOnline, (online) => {
+  if (online) {
+    form.requireLocation = false
+  }
+})
+
+function parseCoordsClient(raw: string): { lat: number; lng: number } | null {
+  const patterns = [
+    /@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/,
+    /[?&](?:q|ll|query)=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/,
+    /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/,
+    /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/,
+  ]
+  for (const re of patterns) {
+    const m = re.exec(raw.trim())
+    if (m) {
+      const lat = Number.parseFloat(m[1]!)
+      const lng = Number.parseFloat(m[2]!)
+      if (Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+        return { lat, lng }
+      }
+    }
+  }
+  return null
+}
+
+function applyCoordsInput() {
+  const parsed = parseCoordsClient(coordsInput.value)
+  if (!parsed) {
+    toast.error('Koordinat tidak dikenali. Contoh: 1.4561, 124.8266 atau tempel link Google Maps.')
+    return
+  }
+  form.latitude = Number(parsed.lat.toFixed(6))
+  form.longitude = Number(parsed.lng.toFixed(6))
+  toast.success('Titik koordinat lokasi diterapkan.')
+}
+
+function pickCurrentLocation() {
+  if (!import.meta.client || !('geolocation' in navigator)) {
+    toast.error('Browser tidak mendukung GPS. Tempel koordinat dari Google Maps.')
+    return
+  }
+  gettingGeo.value = true
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      form.latitude = Number(pos.coords.latitude.toFixed(6))
+      form.longitude = Number(pos.coords.longitude.toFixed(6))
+      coordsInput.value = `${form.latitude}, ${form.longitude}`
+      gettingGeo.value = false
+      toast.success('Lokasi GPS saat ini berhasil diambil.')
+    },
+    () => {
+      gettingGeo.value = false
+      toast.error('Gagal membaca GPS. Pastikan izin lokasi aktif atau tempel koordinat manual.')
+    },
+    { enableHighAccuracy: true, timeout: 12000 },
+  )
+}
 
 const spec = computed(() => CATEGORIES.find(c => c.code === form.category)!)
 
@@ -88,6 +155,11 @@ function resetForm() {
   form.startTime = '19:00'
   form.endTime = ''
   form.location = ''
+  form.requireLocation = false
+  form.latitude = null
+  form.longitude = null
+  form.radiusMeters = 500
+  coordsInput.value = ''
   form.authMode = 'QR'
   form.openNow = false
 }
@@ -107,6 +179,11 @@ function openEdit(ev: Agenda) {
   form.startTime = ev.startTime
   form.endTime = ev.endTime ?? ''
   form.location = ev.location ?? ''
+  form.requireLocation = Boolean(ev.requireLocation)
+  form.latitude = ev.latitude ?? null
+  form.longitude = ev.longitude ?? null
+  form.radiusMeters = ev.radiusMeters ?? 500
+  coordsInput.value = ev.latitude != null && ev.longitude != null ? `${ev.latitude}, ${ev.longitude}` : ''
   form.authMode = ev.authMode as 'QR' | 'PIN'
   form.openNow = false
   sheetOpen.value = true
@@ -278,6 +355,7 @@ async function setStatus(id: string, action: 'OPEN' | 'CLOSE') {
 
             <p class="mt-0.5 text-caption text-text-muted truncate">
               {{ ev.startTime }} WITA<template v-if="ev.location"> · {{ ev.location }}</template>
+              <template v-if="ev.requireLocation"> · GPS {{ ev.radiusMeters }}m</template>
             </p>
 
             <!-- Baris ringkas: kategori/rekap + aksi kompak tanpa tombol raksasa -->
@@ -442,6 +520,87 @@ async function setStatus(id: string, action: 'OPEN' | 'CLOSE') {
             <input id="l" v-model="form.location" placeholder="Aula / Zoom" class="ds-input">
           </div>
         </div>
+
+        <!-- Batas jarak GPS opsional (otomatis nonaktif untuk kegiatan online) -->
+        <div v-if="!isOnline" class="space-y-3 rounded-2xl bg-canvas px-4 py-3">
+          <label class="flex items-center justify-between gap-3">
+            <span class="min-w-0">
+              <span class="flex items-center gap-1.5 text-caption font-semibold text-text-primary">
+                <MapPin :size="14" :stroke-width="2.2" class="text-emerald-deep" />
+                Aktifkan batas jarak GPS (opsional)
+              </span>
+              <span class="block text-[11px] text-text-muted">
+                Jika aktif, beswan hanya bisa presensi dalam radius lokasi kegiatan.
+              </span>
+            </span>
+            <input v-model="form.requireLocation" type="checkbox" class="h-5 w-5 accent-[#A3F752]">
+          </label>
+
+          <template v-if="form.requireLocation">
+            <button
+              type="button"
+              class="ds-btn-ghost ds-tap w-full justify-center bg-surface text-caption"
+              :disabled="gettingGeo"
+              @click="pickCurrentLocation"
+            >
+              <Loader2 v-if="gettingGeo" :size="15" class="animate-spin" />
+              <LocateFixed v-else :size="15" :stroke-width="2.2" />
+              {{ gettingGeo ? 'Mengambil lokasi GPS…' : 'Ambil Lokasi Sekarang (GPS)' }}
+            </button>
+
+            <div class="flex gap-2">
+              <input
+                v-model="coordsInput"
+                type="text"
+                placeholder="Atau tempel koordinat / link Google Maps"
+                class="ds-input flex-1 bg-surface text-caption"
+              >
+              <button
+                type="button"
+                class="ds-tap shrink-0 rounded-2xl bg-ink px-3.5 text-caption font-semibold text-white"
+                @click="applyCoordsInput"
+              >
+                Pakai
+              </button>
+            </div>
+
+            <p v-if="form.latitude !== null && form.longitude !== null" class="text-[11px] font-medium text-emerald-deep">
+              Titik aktif: {{ form.latitude }}, {{ form.longitude }}
+            </p>
+
+            <div>
+              <label for="rad" class="mb-1 block text-caption font-semibold text-text-primary">
+                Radius Maksimal (meter)
+              </label>
+              <div class="flex items-center gap-2">
+                <input
+                  id="rad"
+                  v-model.number="form.radiusMeters"
+                  type="number"
+                  min="50"
+                  max="5000"
+                  step="50"
+                  class="ds-input w-28 bg-surface text-center font-semibold tabular-nums"
+                >
+                <div class="flex flex-1 gap-1.5">
+                  <button
+                    v-for="preset in [250, 500, 1000]"
+                    :key="preset"
+                    type="button"
+                    class="ds-tap flex-1 rounded-full py-2 text-[11px] font-semibold"
+                    :class="form.radiusMeters === preset ? 'bg-ink text-white' : 'bg-surface text-text-muted'"
+                    @click="form.radiusMeters = preset"
+                  >
+                    {{ preset }}m
+                  </button>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+        <p v-else class="text-[11px] text-text-muted">
+          Kegiatan online: batas jarak GPS otomatis dinonaktifkan.
+        </p>
 
         <label v-if="!isEdit" class="flex items-center justify-between gap-3 rounded-2xl bg-canvas px-4 py-3">
           <span class="min-w-0">

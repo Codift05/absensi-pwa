@@ -2,6 +2,7 @@ import { eq, sql } from 'drizzle-orm'
 import { useDb, schema } from '~~/server/database'
 import { requireBph } from '~~/server/utils/auth'
 import { CATEGORY_MATRIX, calcAttendancePoints, type EventCategory } from '~~/server/utils/points'
+import { DEFAULT_RADIUS_METERS, isOnlineCategory, isValidCoords, normalizeRadius } from '~~/server/utils/geo'
 import { eventStartAt } from '~~/server/utils/time'
 import { readRows } from '~~/server/utils/stats'
 
@@ -46,6 +47,10 @@ interface Body {
   startTime?: string
   endTime?: string
   location?: string
+  requireLocation?: boolean
+  latitude?: number | null
+  longitude?: number | null
+  radiusMeters?: number
   authMode?: 'QR' | 'PIN'
 }
 
@@ -99,6 +104,18 @@ export default defineEventHandler(async (event): Promise<Result> => {
   const authMode = body?.authMode === 'PIN' ? 'PIN' : 'QR'
   const startTimeFull = `${startTime}:00`
 
+  const requireLocation = !isOnlineCategory(category) && Boolean(body?.requireLocation)
+  const latitude = requireLocation && isValidCoords(body?.latitude, body?.longitude) ? body!.latitude! : null
+  const longitude = requireLocation && isValidCoords(body?.latitude, body?.longitude) ? body!.longitude! : null
+  const radiusMeters = requireLocation ? normalizeRadius(body?.radiusMeters) : DEFAULT_RADIUS_METERS
+
+  if (requireLocation && (latitude === null || longitude === null)) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Titik koordinat lokasi wajib diisi jika batas jarak GPS diaktifkan.',
+    })
+  }
+
   /* --- Apakah bahan baku perhitungan berubah? --- */
   const dasarBerubah
     = before.eventDate !== eventDate
@@ -120,13 +137,17 @@ export default defineEventHandler(async (event): Promise<Result> => {
     start_time = ${startTimeFull}::time,
     end_time = ${endTime ? sql`${endTime}::time` : sql`NULL`},
     location = ${location},
+    require_location = ${requireLocation},
+    latitude = ${latitude},
+    longitude = ${longitude},
+    radius_meters = ${radiusMeters},
     auth_mode = ${authMode}::auth_mode
   `
 
   /* --- Jalur ringan: tidak ada yang perlu disinkronkan --- */
   if (!dasarBerubah && !hapusAlfa && !buatAlfa) {
     const [row] = await db.update(schema.events)
-      .set({ title, description, location, authMode })
+      .set({ title, description, location, requireLocation, latitude, longitude, radiusMeters, authMode })
       .where(eq(schema.events.id, id))
       .returning()
 

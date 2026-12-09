@@ -11,7 +11,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (user.value && isPublic) {
     return navigateTo('/')
   }
-  if (to.path.startsWith('/bph') && user.value?.role !== 'BPH') {
+  if (to.path.startsWith('/bph') && !user.value?.canManageOrg && !user.value?.isSuperAdmin) {
     return navigateTo('/')
   }
 })

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  QrCode, KeyRound, CameraOff, Zap, ZapOff, RotateCcw, PartyPopper, Info,
+  QrCode, KeyRound, CameraOff, Zap, ZapOff, RotateCcw, PartyPopper, Info, Clock, MapPin,
 } from 'lucide-vue-next'
 import { errMessage, fmtPoints } from '~/utils/format'
 
@@ -19,9 +19,44 @@ const blockedReason = ref<string | null>(null)
 const hasFlash = ref(false)
 const flashOn = ref(false)
 const submitting = ref(false)
+const locating = ref(false)
 const result = ref<{
-  title: string; clock: string; points: number; tierLabel: string; lateMinutes: number
+  title: string; clock: string; points: number; tierLabel: string; lateMinutes: number; distanceMeters: number | null
 } | null>(null)
+
+function currentWitaTime(): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Makassar',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date())
+}
+
+const arrivedAt = ref(currentWitaTime())
+const maxTime = ref(currentWitaTime())
+
+function requestGeo(): Promise<{ latitude: number; longitude: number }> {
+  return new Promise((resolve, reject) => {
+    if (!import.meta.client || !('geolocation' in navigator)) {
+      reject(new Error('Browser ini tidak mendukung lokasi GPS.'))
+      return
+    }
+    navigator.geolocation.getCurrentPosition(
+      pos => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+      (err) => {
+        if (err.code === err.PERMISSION_DENIED) {
+          reject(new Error('Izin lokasi ditolak. Aktifkan izin lokasi browser agar dapat presensi di kegiatan ini.'))
+        } else if (err.code === err.TIMEOUT) {
+          reject(new Error('Waktu tunggu GPS habis. Pastikan GPS aktif lalu coba lagi.'))
+        } else {
+          reject(new Error('Lokasi tidak dapat dibaca saat ini. Coba lagi di area yang lebih terbuka.'))
+        }
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 },
+    )
+  })
+}
 
 const pin = ref<string[]>(['', '', '', '', '', ''])
 const pinRefs = ref<HTMLInputElement[]>([])
@@ -117,14 +152,40 @@ async function submitPin() {
 async function submit(body: { mode: 'QR' | 'PIN'; payload?: string; pin?: string }) {
   if (submitting.value) return
   submitting.value = true
+  maxTime.value = currentWitaTime()
+  const payloadBase = { ...body, arrivedAt: arrivedAt.value || maxTime.value }
+
+  const send = (coords?: { latitude: number; longitude: number }) =>
+    $fetch('/api/beswan/checkin', {
+      method: 'POST',
+      body: coords ? { ...payloadBase, ...coords } : payloadBase,
+    })
+
   try {
-    const res = await $fetch('/api/beswan/checkin', { method: 'POST', body })
+    let res
+    try {
+      res = await send()
+    } catch (e: unknown) {
+      const code = (e as { data?: { data?: { code?: string }; code?: string } })?.data?.data?.code
+        ?? (e as { data?: { code?: string } })?.data?.code
+      if (code !== 'LOCATION_REQUIRED') throw e
+
+      locating.value = true
+      try {
+        const coords = await requestGeo()
+        res = await send(coords)
+      } finally {
+        locating.value = false
+      }
+    }
+
     result.value = {
       title: res.event.title,
       clock: res.clock,
       points: res.points,
       tierLabel: res.tierLabel,
       lateMinutes: res.lateMinutes,
+      distanceMeters: res.distanceMeters ?? null,
     }
     if (import.meta.client && 'vibrate' in navigator) navigator.vibrate?.(60)
     toast.success('Presensi berhasil tercatat.')
@@ -222,7 +283,7 @@ function reset() {
 
           <div class="mt-4 grid grid-cols-2 gap-3 border-t border-hairline pt-4">
             <div>
-              <p class="text-caption text-text-muted">Jam presensi</p>
+              <p class="text-caption text-text-muted">Jam masuk</p>
               <p class="text-h2 font-semibold text-text-primary">{{ result.clock }} WITA</p>
             </div>
             <div>
@@ -235,6 +296,10 @@ function reset() {
               </p>
             </div>
           </div>
+
+          <p v-if="result.distanceMeters !== null" class="mt-3 flex items-center justify-center gap-1 text-caption text-text-muted">
+            <MapPin :size="14" :stroke-width="2" /> Terverifikasi dalam radius ({{ result.distanceMeters }} m dari titik kegiatan)
+          </p>
         </div>
 
         <div class="mt-5 flex w-full gap-2">
@@ -249,6 +314,26 @@ function reset() {
     </template>
 
     <template v-else>
+      <!-- Jam masuk mandiri (berlaku untuk QR maupun PIN) -->
+      <div class="ds-card mb-3 flex items-center justify-between gap-3 px-4 py-3">
+        <div class="min-w-0">
+          <label for="arrived-at" class="flex items-center gap-1.5 text-caption font-semibold text-text-primary">
+            <Clock :size="14" :stroke-width="2.2" class="text-emerald-deep" />
+            Jam Masuk (WITA)
+          </label>
+          <p class="mt-0.5 text-[11px] text-text-muted">
+            Otomatis jam sekarang, maksimal {{ maxTime }} WITA.
+          </p>
+        </div>
+        <input
+          id="arrived-at"
+          v-model="arrivedAt"
+          type="time"
+          :max="maxTime"
+          class="ds-input w-[112px] shrink-0 px-2.5 py-2 text-center font-semibold tabular-nums"
+        >
+      </div>
+
       <!-- Pemindai QR -->
       <div v-show="mode === 'qr'" class="flex flex-1 flex-col">
         <div
@@ -354,7 +439,7 @@ function reset() {
             :disabled="pinValue.length !== 6 || submitting"
             @click="submitPin"
           >
-            {{ submitting ? 'Mengirim…' : 'Kirim Presensi' }}
+            {{ locating ? 'Memeriksa lokasi…' : submitting ? 'Mengirim…' : 'Kirim Presensi' }}
           </button>
         </div>
 

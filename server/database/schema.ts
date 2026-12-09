@@ -1,5 +1,5 @@
 import {
-  pgTable, uuid, varchar, text, integer, numeric, boolean,
+  pgTable, uuid, varchar, text, integer, numeric, boolean, doublePrecision,
   timestamp, date, time, index, uniqueIndex, pgEnum,
 } from 'drizzle-orm/pg-core'
 import { relations } from 'drizzle-orm'
@@ -44,6 +44,8 @@ export const users = pgTable('users', {
   memberStatus: memberStatusEnum('member_status').notNull().default('PENGURUS'),
   role: roleEnum('role').notNull().default('BESWAN'),
   position: varchar('position', { length: 120 }),
+  isSuperAdmin: boolean('is_super_admin').notNull().default(false),
+  canManageOrg: boolean('can_manage_org').notNull().default(false),
   passwordHash: text('password_hash').notNull(),
   isActive: boolean('is_active').notNull().default(true),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -67,6 +69,10 @@ export const events = pgTable('events', {
   startTime: time('start_time').notNull(),
   endTime: time('end_time'),
   location: varchar('location', { length: 200 }),
+  requireLocation: boolean('require_location').notNull().default(false),
+  latitude: doublePrecision('latitude'),
+  longitude: doublePrecision('longitude'),
+  radiusMeters: integer('radius_meters').notNull().default(500),
   authMode: authModeEnum('auth_mode').notNull().default('QR'),
   secretKey: varchar('secret_key', { length: 64 }).notNull(),
   sessionPin: varchar('session_pin', { length: 6 }).notNull(),
@@ -88,6 +94,10 @@ export const attendances = pgTable('attendances', {
   eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
   status: attendanceStatusEnum('status').notNull(),
   checkedInAt: timestamp('checked_in_at', { withTimezone: true }),
+  submittedAt: timestamp('submitted_at', { withTimezone: true }),
+  checkinLat: doublePrecision('checkin_lat'),
+  checkinLng: doublePrecision('checkin_lng'),
+  distanceMeters: integer('distance_meters'),
   lateMinutes: integer('late_minutes').notNull().default(0),
   isIncomplete: boolean('is_incomplete').notNull().default(false),
   emergencyExempt: boolean('emergency_exempt').notNull().default(false),

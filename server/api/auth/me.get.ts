@@ -10,6 +10,8 @@ export default defineEventHandler(async (event) => {
     phone: user.phone,
     role: user.role,
     position: user.position,
+    isSuperAdmin: user.isSuperAdmin,
+    canManageOrg: user.isSuperAdmin || user.canManageOrg,
     studyGroup: user.studyGroup,
     memberStatus: user.memberStatus,
   }

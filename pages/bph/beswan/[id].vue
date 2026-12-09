@@ -1,10 +1,30 @@
 <script setup lang="ts">
-import { AlertTriangle, PencilLine, CheckCircle2 } from 'lucide-vue-next'
+import { AlertTriangle, PencilLine, CheckCircle2, ShieldCheck } from 'lucide-vue-next'
 import { errMessage, fmtPoints, fmtPercent } from '~/utils/format'
 
 const route = useRoute()
 const toast = useToast()
+const { isSuperAdmin, user: me } = useAuth()
 const id = computed(() => String(route.params.id))
+
+const togglingAccess = ref(false)
+async function toggleOrgAccess() {
+  if (!data.value || togglingAccess.value) return
+  togglingAccess.value = true
+  const next = !data.value.profile.canManageOrg
+  try {
+    await $fetch(`/api/bph/members/${id.value}/access`, {
+      method: 'PATCH',
+      body: { canManageOrg: next },
+    })
+    toast.success(next ? 'Akses Kelola Paguyuban diaktifkan.' : 'Akses Kelola Paguyuban dicabut.')
+    await refresh()
+  } catch (e) {
+    toast.error(errMessage(e, 'Gagal mengubah izin akses.'))
+  } finally {
+    togglingAccess.value = false
+  }
+}
 
 const { data, refresh, pending, error } = await useFetch(() => `/api/bph/members/${id.value}`, { lazy: false })
 
@@ -106,6 +126,32 @@ async function simpan() {
           {{ data.recap?.hadir ?? 0 }} hadir · {{ data.recap?.izin ?? 0 }} izin ·
           {{ data.recap?.alfa ?? 0 }} alfa dari {{ data.recap?.accountableEvents ?? 0 }} kegiatan tanggungannya
         </div>
+      </section>
+
+      <!-- Kontrol izin Kelola Paguyuban (khusus Super Admin) -->
+      <section
+        v-if="isSuperAdmin && data.profile.id !== me?.id"
+        class="ds-card mb-3 flex items-center justify-between gap-3 px-4 py-3.5"
+        style="border-radius:20px"
+      >
+        <div class="min-w-0">
+          <p class="flex items-center gap-1.5 text-caption font-semibold text-text-primary">
+            <ShieldCheck :size="15" :stroke-width="2.2" class="text-emerald-deep" />
+            Akses Kelola Paguyuban
+          </p>
+          <p class="mt-0.5 text-[11px] text-text-muted">
+            {{ data.profile.canManageOrg ? 'Diizinkan membuka portal Kelola Paguyuban.' : 'Hanya dapat mengakses portal Beswan Pribadi.' }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="ds-tap shrink-0 rounded-full px-3.5 py-2 text-caption font-semibold"
+          :class="data.profile.canManageOrg ? 'bg-coral-tint text-coral-ink' : 'bg-[#A3F752] text-[#111111]'"
+          :disabled="togglingAccess"
+          @click="toggleOrgAccess"
+        >
+          {{ togglingAccess ? 'Menyimpan…' : data.profile.canManageOrg ? 'Cabut Izin' : 'Izinkan' }}
+        </button>
       </section>
 
       <!-- Peringatan kegiatan tanpa catatan -->

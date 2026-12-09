@@ -6,6 +6,8 @@ export interface SessionUser {
   phone: string | null
   role: 'BESWAN' | 'BPH'
   position: string | null
+  isSuperAdmin?: boolean
+  canManageOrg?: boolean
   studyGroup: 'REGULER' | 'KOAS_PROFESI'
   memberStatus: 'PENGURUS' | 'MAGANG'
 }
@@ -40,7 +42,8 @@ export function useAuth() {
     await navigateTo('/login')
   }
 
-  const isBph = computed(() => user.value?.role === 'BPH')
+  const isSuperAdmin = computed(() => Boolean(user.value?.isSuperAdmin))
+  const isBph = computed(() => Boolean(user.value?.isSuperAdmin || user.value?.canManageOrg))
 
-  return { user, ready, isBph, fetchMe, login, logout }
+  return { user, ready, isBph, isSuperAdmin, fetchMe, login, logout }
 }

@@ -3,18 +3,30 @@ import { useDb, schema } from '~~/server/database'
 import { requireUser } from '~~/server/utils/auth'
 import { parseQrPayload, verifyTotp, safeEqual } from '~~/server/utils/totp'
 import { calcAttendancePoints } from '~~/server/utils/points'
+import {
+  haversineMeters,
+  isOnlineCategory,
+  isValidCoords,
+  parseArrivalTimeWita,
+} from '~~/server/utils/geo'
 import { eventStartAt, todayWita, formatClock } from '~~/server/utils/time'
 
 /* ===========================================================================
    MESIN PRESENSI - Dynamic QR (TOTP 20 detik) & PIN Sesi 6 digit
-   Anti titip absen tanpa foto selfie maupun GPS.
-   Double-submit dicegah lewat UNIQUE INDEX (user_id, event_id) + ON CONFLICT.
+   - Beswan mengisi jam masuk sendiri (dibatasi tidak melebihi jam sekarang).
+   - Validasi jarak GPS (default 500 m, bisa diatur) bersifat OPSIONAL:
+     hanya aktif pada kegiatan offline yang mengaktifkan batas lokasi.
+   - Double-submit dicegah lewat UNIQUE INDEX (user_id, event_id) + ON CONFLICT.
    =========================================================================== */
 
 interface Body {
   mode: 'QR' | 'PIN'
   payload?: string
   pin?: string
+  /** Jam masuk mandiri beswan dalam format HH:MM WITA. */
+  arrivedAt?: string
+  latitude?: number
+  longitude?: number
 }
 
 export default defineEventHandler(async (event) => {
@@ -59,10 +71,59 @@ export default defineEventHandler(async (event) => {
     assertOpen(row)
   }
 
-  /* --- Kalkulasi poin Pasal 13 --- */
+  /* --- Validasi jarak GPS opsional (hanya offline + toggle aktif) --- */
+  const needsGeo
+    = row.requireLocation
+    && !isOnlineCategory(row.category)
+    && isValidCoords(row.latitude, row.longitude)
+    && row.radiusMeters > 0
+
+  let checkinLat: number | null = null
+  let checkinLng: number | null = null
+  let distanceMeters: number | null = null
+
+  if (needsGeo) {
+    if (!isValidCoords(body?.latitude, body?.longitude)) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: `Agenda ini memakai batas lokasi GPS (${row.radiusMeters} m). Izinkan akses lokasi pada browser kamu lalu coba lagi.`,
+        data: { code: 'LOCATION_REQUIRED', radiusMeters: row.radiusMeters },
+      })
+    }
+
+    const lat = Number(body.latitude)
+    const lng = Number(body.longitude)
+    checkinLat = lat
+    checkinLng = lng
+    distanceMeters = haversineMeters(lat, lng, row.latitude!, row.longitude!)
+
+    if (distanceMeters > row.radiusMeters) {
+      throw createError({
+        statusCode: 403,
+        statusMessage: `Lokasi kamu sekitar ${distanceMeters} m dari titik kegiatan (maksimal ${row.radiusMeters} m). Dekati lokasi kegiatan lalu coba lagi.`,
+        data: { code: 'OUT_OF_RANGE', distanceMeters, radiusMeters: row.radiusMeters },
+      })
+    }
+  } else if (isValidCoords(body?.latitude, body?.longitude)) {
+    checkinLat = Number(body.latitude)
+    checkinLng = Number(body.longitude)
+  }
+
+  /* --- Jam masuk mandiri (dibatasi tidak melampaui waktu sekarang) --- */
   const now = new Date()
+  let checkedInAt = now
+  const arrivedRaw = typeof body?.arrivedAt === 'string' ? body.arrivedAt.trim() : ''
+  if (arrivedRaw) {
+    const parsedTime = parseArrivalTimeWita(row.eventDate, arrivedRaw, now)
+    if ('error' in parsedTime) {
+      throw createError({ statusCode: 400, statusMessage: parsedTime.error })
+    }
+    checkedInAt = parsedTime.date
+  }
+
+  /* --- Kalkulasi poin Pasal 13 berdasarkan jam masuk --- */
   const start = eventStartAt(row.eventDate, row.startTime)
-  const lateMinutes = Math.max(0, Math.floor((now.getTime() - start.getTime()) / 60000))
+  const lateMinutes = Math.max(0, Math.floor((checkedInAt.getTime() - start.getTime()) / 60000))
   const { points, lateness } = calcAttendancePoints({ basePoints: row.basePoints, lateMinutes })
 
   /* --- Tulis presensi (idempoten; izin yang disetujui ditimpa jadi HADIR) --- */
@@ -71,7 +132,11 @@ export default defineEventHandler(async (event) => {
       userId: session.sub,
       eventId: row.id,
       status: 'HADIR',
-      checkedInAt: now,
+      checkedInAt,
+      submittedAt: now,
+      checkinLat,
+      checkinLng,
+      distanceMeters,
       lateMinutes,
       pointsEarned: String(points),
       method: mode,
@@ -80,7 +145,11 @@ export default defineEventHandler(async (event) => {
       target: [schema.attendances.userId, schema.attendances.eventId],
       set: {
         status: 'HADIR',
-        checkedInAt: now,
+        checkedInAt,
+        submittedAt: now,
+        checkinLat,
+        checkinLng,
+        distanceMeters,
         lateMinutes,
         pointsEarned: String(points),
         method: mode,
@@ -105,8 +174,10 @@ export default defineEventHandler(async (event) => {
   return {
     ok: true,
     event: { id: row.id, title: row.title, category: row.category, startTime: row.startTime },
-    checkedInAt: now.toISOString(),
-    clock: formatClock(now),
+    checkedInAt: checkedInAt.toISOString(),
+    submittedAt: now.toISOString(),
+    clock: formatClock(checkedInAt),
+    distanceMeters,
     lateMinutes,
     tier: lateness.tier,
     tierLabel: lateness.label,

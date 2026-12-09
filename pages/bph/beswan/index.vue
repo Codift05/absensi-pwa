@@ -57,8 +57,16 @@ const GROUP = { REGULER: 'Reguler', KOAS_PROFESI: 'Koas & Profesi' }
           class="ds-tap flex items-center gap-3 px-4 py-3"
         >
           <span class="min-w-0 flex-1">
-            <span class="block text-caption font-semibold text-text-primary truncate">
-              {{ m.fullName }}
+            <span class="flex items-center gap-1.5 text-caption font-semibold text-text-primary">
+              <span class="truncate">{{ m.fullName }}</span>
+              <span
+                v-if="m.isSuperAdmin"
+                class="shrink-0 rounded-full bg-ink px-2 py-0.5 text-[10px] font-bold text-white"
+              >Super Admin</span>
+              <span
+                v-else-if="m.canManageOrg"
+                class="shrink-0 rounded-full bg-tint px-2 py-0.5 text-[10px] font-bold text-emerald-deep"
+              >Kelola</span>
             </span>
             <span class="block text-[11px] text-text-muted truncate">
               {{ m.noReg }} · {{ GROUP[m.studyGroup] }}<template v-if="m.position"> · {{ m.position }}</template>

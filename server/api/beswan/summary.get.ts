@@ -31,6 +31,8 @@ export default defineEventHandler(async (event) => {
     startTime: schema.events.startTime,
     endTime: schema.events.endTime,
     location: schema.events.location,
+    requireLocation: schema.events.requireLocation,
+    radiusMeters: schema.events.radiusMeters,
     authMode: schema.events.authMode,
   })
       .from(schema.events)

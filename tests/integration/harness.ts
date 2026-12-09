@@ -57,6 +57,7 @@ export async function createApiTestClient() {
     bphAttendancePatch,
     bphBonusPost,
     bphExportGet,
+    bphMemberAccessPatch,
   ] = await Promise.all([
     import('~~/server/api/auth/login.post'),
     import('~~/server/api/auth/logout.post'),
@@ -69,6 +70,7 @@ export async function createApiTestClient() {
     import('~~/server/api/bph/attendance/[id].patch'),
     import('~~/server/api/bph/bonus.post'),
     import('~~/server/api/bph/export.get'),
+    import('~~/server/api/bph/members/[id]/access.patch'),
   ])
 
   const router = createRouter()
@@ -83,6 +85,7 @@ export async function createApiTestClient() {
   router.patch('/api/bph/attendance/:id', bphAttendancePatch.default)
   router.post('/api/bph/bonus', bphBonusPost.default)
   router.get('/api/bph/export', bphExportGet.default)
+  router.patch('/api/bph/members/:id/access', bphMemberAccessPatch.default)
 
   const app = createApp()
   app.use(router)

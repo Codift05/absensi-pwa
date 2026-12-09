@@ -120,14 +120,29 @@ export async function requireUser(event: H3Event): Promise<SessionPayload> {
 
 export async function requireBph(event: H3Event): Promise<SessionPayload> {
   const s = await requireUser(event)
-  if (s.role !== 'BPH') {
-    throw createError({ statusCode: 403, statusMessage: 'Akses khusus Badan Pengurus Harian.' })
+  const row = await currentUserRow(event)
+  if (!row.isSuperAdmin && !row.canManageOrg) {
+    throw createError({
+      statusCode: 403,
+      statusMessage: 'Akses Kelola Paguyuban khusus Ketua, Wakil/Sekretaris, atau pengurus yang diizinkan Super Admin.',
+    })
+  }
+  return s
+}
+
+export async function requireSuperAdmin(event: H3Event): Promise<SessionPayload> {
+  const s = await requireUser(event)
+  const row = await currentUserRow(event)
+  if (!row.isSuperAdmin) {
+    throw createError({ statusCode: 403, statusMessage: 'Akses khusus Super Admin.' })
   }
   return s
 }
 
 /** Ambil baris user lengkap dan pastikan masih aktif. */
 export async function currentUserRow(event: H3Event) {
+  const cached = event.context.userRow as typeof schema.users.$inferSelect | undefined
+  if (cached) return cached
   const s = await requireUser(event)
   const db = useDb()
   const [row] = await db.select().from(schema.users).where(eq(schema.users.id, s.sub)).limit(1)
@@ -135,5 +150,6 @@ export async function currentUserRow(event: H3Event) {
     clearAuthSession(event)
     throw createError({ statusCode: 401, statusMessage: 'Akun tidak aktif.' })
   }
+  event.context.userRow = row
   return row
 }

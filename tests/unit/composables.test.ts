@@ -25,13 +25,14 @@ describe('composables useAuth & useToast', () => {
   })
 
   it('useAuth: fetchMe mengisi user + ready dan menangani error dengan null', async () => {
-    fetchMock.mockResolvedValueOnce({ id: 'u1', noReg: '001', fullName: 'Budi', role: 'BPH' })
+    fetchMock.mockResolvedValueOnce({ id: 'u1', noReg: '001', fullName: 'Budi', role: 'BPH', canManageOrg: true, isSuperAdmin: false })
     const auth = useAuth()
 
     const me = await auth.fetchMe()
     expect(me?.fullName).toBe('Budi')
     expect(auth.ready.value).toBe(true)
     expect(auth.isBph.value).toBe(true)
+    expect(auth.isSuperAdmin.value).toBe(false)
 
     fetchMock.mockRejectedValueOnce(new Error('401'))
     const fail = await auth.fetchMe()

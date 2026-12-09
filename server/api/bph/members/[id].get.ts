@@ -31,6 +31,8 @@ export default defineEventHandler(async (event) => {
       memberStatus: schema.users.memberStatus,
       role: schema.users.role,
       position: schema.users.position,
+      isSuperAdmin: schema.users.isSuperAdmin,
+      canManageOrg: schema.users.canManageOrg,
       isActive: schema.users.isActive,
       createdAt: schema.users.createdAt,
     }).from(schema.users).where(eq(schema.users.id, id)).limit(1),
