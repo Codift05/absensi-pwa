@@ -16,14 +16,43 @@ import { formatDateShort, periodStartYear } from './time'
 
 export interface ReportEventRow {
   no: number
+  id: string
   tanggal: string
   kegiatan: string
   kategori: string
+  isOptional: boolean
   poin: number
   hadir: number
+  hadirSebagian: number
   izin: number
   alfa: number
   persen: number
+}
+
+export interface ReportMatrixEvent {
+  id: string
+  header: string
+  title: string
+  dateLabel: string
+  category: string
+  isOptional: boolean
+  status: 'OPEN' | 'CLOSED'
+}
+
+export interface ReportMatrixRow {
+  no: number
+  noReg: string
+  nama: string
+  kelompok: string
+  status: string
+  persen: number
+  klasifikasi: string
+  perEvent: string[]
+  poin: string
+  hadir: number
+  izin: number
+  alfa: number
+  kuotaIzin: string
 }
 
 export interface ReportDoc {
@@ -75,18 +104,20 @@ export interface ReportDoc {
     persen: number
     klasifikasi: string
   }[]
+  matrixEvents: ReportMatrixEvent[]
+  matrixRows: ReportMatrixRow[]
 }
 
 export async function buildReport(period: PeriodFilter): Promise<ReportDoc> {
   const db = useDb()
-  /* Keempat sumber laporan ini tidak saling bergantung, jadi berangkat
-     bersamaan alih-alih antre satu per satu. */
-  const [recap, eventRowsRaw, incidentRowsRaw, counseledRaw] = await Promise.all([
+  /* Seluruh sumber laporan berangkat bersamaan alih-alih antre satu per satu. */
+  const [recap, eventRowsRaw, matrixEventsRaw, matrixAttRaw, incidentRowsRaw, counseledRaw] = await Promise.all([
     recapBeswan(period),
 
     db.execute(sql`
-    SELECT e.event_date::text AS event_date, e.title, e.category, e.base_points,
+    SELECT e.id::text AS id, e.event_date::text AS event_date, e.title, e.category, e.base_points,
            COUNT(*) FILTER (WHERE a.status = 'HADIR')::int AS hadir,
+           COUNT(*) FILTER (WHERE a.status = 'HADIR' AND a.is_incomplete = TRUE)::int AS hadir_sebagian,
            COUNT(*) FILTER (WHERE a.status = 'IZIN')::int  AS izin,
            COUNT(*) FILTER (WHERE a.status = 'ALFA')::int  AS alfa
     FROM events e
@@ -95,7 +126,26 @@ export async function buildReport(period: PeriodFilter): Promise<ReportDoc> {
       ${period.from ? sql`AND e.event_date >= ${period.from}` : sql``}
       ${period.to ? sql`AND e.event_date <= ${period.to}` : sql``}
     GROUP BY e.id, e.event_date, e.title, e.category, e.base_points
-    ORDER BY e.event_date ASC
+    ORDER BY e.event_date ASC, e.start_time ASC
+  `),
+
+    db.execute(sql`
+    SELECT e.id::text AS id, e.event_date::text AS event_date, e.title, e.category, e.status::text AS status
+    FROM events e
+    WHERE e.status <> 'UPCOMING'
+      ${period.from ? sql`AND e.event_date >= ${period.from}` : sql``}
+      ${period.to ? sql`AND e.event_date <= ${period.to}` : sql``}
+    ORDER BY e.event_date ASC, e.start_time ASC
+  `),
+
+    db.execute(sql`
+    SELECT a.user_id::text AS user_id, a.event_id::text AS event_id,
+           a.status::text AS status, a.is_incomplete
+    FROM attendances a
+    JOIN events e ON e.id = a.event_id
+    WHERE e.status <> 'UPCOMING'
+      ${period.from ? sql`AND e.event_date >= ${period.from}` : sql``}
+      ${period.to ? sql`AND e.event_date <= ${period.to}` : sql``}
   `),
 
     db.execute(sql`
@@ -114,14 +164,69 @@ export async function buildReport(period: PeriodFilter): Promise<ReportDoc> {
 
   const totalBeswan = recap.length
   const eventRows = readRows<{
-    event_date: string; title: string; category: keyof typeof CATEGORY_MATRIX
-    base_points: number; hadir: number; izin: number; alfa: number
+    id: string; event_date: string; title: string; category: keyof typeof CATEGORY_MATRIX
+    base_points: number; hadir: number; hadir_sebagian: number; izin: number; alfa: number
   }>(eventRowsRaw)
+  const matrixEventRows = readRows<{
+    id: string; event_date: string; title: string; category: keyof typeof CATEGORY_MATRIX; status: 'OPEN' | 'CLOSED'
+  }>(matrixEventsRaw)
+  const matrixAttRows = readRows<{
+    user_id: string; event_id: string; status: 'HADIR' | 'IZIN' | 'ALFA'; is_incomplete: boolean
+  }>(matrixAttRaw)
   const incidentRows = readRows<{
     incident_date: string; full_name: string; location: string | null
     chronology: string; is_counseled: boolean
   }>(incidentRowsRaw)
   const counseled = readRows<{ user_id: string; level: number; is_counseled: boolean }>(counseledRaw)
+
+  const attMap = new Map<string, { status: 'HADIR' | 'IZIN' | 'ALFA'; isIncomplete: boolean }>()
+  for (const a of matrixAttRows) {
+    attMap.set(`${a.user_id}:${a.event_id}`, { status: a.status, isIncomplete: Boolean(a.is_incomplete) })
+  }
+
+  const matrixEvents: ReportMatrixEvent[] = matrixEventRows.map((e) => {
+    const dateLabel = formatDateShort(e.event_date)
+    const isOptional = e.category === 'YAYASAN_OPSIONAL'
+    const suffix = [
+      isOptional ? 'opsional' : '',
+      e.status === 'OPEN' ? 'berjalan' : '',
+    ].filter(Boolean).join(', ')
+    return {
+      id: e.id,
+      title: e.title,
+      dateLabel,
+      category: CATEGORY_MATRIX[e.category]?.short ?? String(e.category),
+      isOptional,
+      status: e.status,
+      header: `${e.title} (${dateLabel}${suffix ? ` · ${suffix}` : ''})`,
+    }
+  })
+
+  const matrixRows: ReportMatrixRow[] = recap.map((r, i) => ({
+    no: i + 1,
+    noReg: r.noReg,
+    nama: r.fullName,
+    kelompok: r.studyGroup === 'KOAS_PROFESI' ? 'Koas & Profesi' : 'Reguler',
+    status: r.memberStatus === 'MAGANG' ? 'Magang' : 'Pengurus',
+    persen: r.attendancePercent,
+    klasifikasi: r.status,
+    perEvent: matrixEvents.map((ev) => {
+      const a = attMap.get(`${r.userId}:${ev.id}`)
+      if (a) {
+        if (a.status === 'HADIR') return a.isIncomplete ? 'Hadir sebagian' : 'Hadir'
+        if (a.status === 'IZIN') return 'Izin'
+        return 'Alfa'
+      }
+      if (ev.isOptional) return 'Tidak ikut'
+      if (ev.status === 'OPEN') return 'Belum absen'
+      return 'Tanpa data'
+    }),
+    poin: formatPoints(r.totalPoints),
+    hadir: r.hadir,
+    izin: r.izin,
+    alfa: r.alfa,
+    kuotaIzin: `${r.leaveUsed}/${r.leaveQuota}`,
+  }))
 
   const startYear = periodStartYear()
   const quarterLabel = QUARTERS[period.quarter].label
@@ -153,11 +258,14 @@ export async function buildReport(period: PeriodFilter): Promise<ReportDoc> {
 
     events: eventRows.map((e, i) => ({
       no: i + 1,
+      id: e.id,
       tanggal: formatDateShort(e.event_date),
       kegiatan: e.title,
       kategori: CATEGORY_MATRIX[e.category]?.short ?? String(e.category),
+      isOptional: e.category === 'YAYASAN_OPSIONAL',
       poin: Number(e.base_points),
       hadir: Number(e.hadir),
+      hadirSebagian: Number(e.hadir_sebagian),
       izin: Number(e.izin),
       alfa: Number(e.alfa),
       persen: totalBeswan ? Math.round((Number(e.hadir) / totalBeswan) * 1000) / 10 : 0,
@@ -201,6 +309,8 @@ export async function buildReport(period: PeriodFilter): Promise<ReportDoc> {
       persen: r.attendancePercent,
       klasifikasi: r.status,
     })),
+    matrixEvents,
+    matrixRows,
   }
 }
 

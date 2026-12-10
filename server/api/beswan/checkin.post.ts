@@ -171,6 +171,13 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  /* Bila sebelumnya sempat mengajukan/disetujui izin untuk agenda ini,
+     batalkan agar kuota izin tidak ikut terpotong setelah beswan hadir. */
+  await db.delete(schema.leaveRequests).where(and(
+    eq(schema.leaveRequests.userId, session.sub),
+    eq(schema.leaveRequests.eventId, row.id),
+  ))
+
   return {
     ok: true,
     event: { id: row.id, title: row.title, category: row.category, startTime: row.startTime },

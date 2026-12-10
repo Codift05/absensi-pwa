@@ -44,40 +44,88 @@ export default defineEventHandler(async (event) => {
 
 function sheets(r: ReportDoc): SheetSpec[] {
   const id = r.identity
+  const eventHeaders = r.matrixEvents.map(e => e.header)
+  const eventWidths = r.matrixEvents.map(() => 22)
+
   return [
     {
-      name: '1. Identitas',
-      heading: [id.judul],
-      header: ['Keterangan', 'Isi'],
-      widths: [34, 56],
+      name: 'Rekap Keaktifan',
+      heading: [
+        `Rekap Keaktifan Beswan ${id.paguyuban} — ${id.triwulan} (${id.periode})`,
+        `Rentang: ${id.rentang} · Total Beswan Aktif: ${id.totalBeswan} · Dicetak: ${id.dicetak}`,
+      ],
+      header: [
+        'No',
+        'Nama Lengkap',
+        'Persentase (%)',
+        'Kategori',
+        ...eventHeaders,
+        'Total Poin',
+        'Hadir',
+        'Izin',
+        'Alfa',
+        'Kuota Izin',
+        'No. Registrasi',
+        'Kelompok',
+        'Status',
+      ],
+      widths: [
+        6, 34, 15, 13,
+        ...eventWidths,
+        12, 9, 9, 9, 12, 18, 16, 12,
+      ],
+      rows: r.matrixRows.map(m => [
+        m.no,
+        m.nama,
+        m.persen,
+        m.klasifikasi,
+        ...m.perEvent,
+        m.poin,
+        m.hadir,
+        m.izin,
+        m.alfa,
+        m.kuotaIzin,
+        m.noReg,
+        m.kelompok,
+        m.status,
+      ]),
+    },
+    {
+      name: 'Ringkasan',
+      heading: [
+        `${id.judul} — ${id.triwulan} (${id.periode})`,
+        `${id.paguyuban} · ${id.universitas}`,
+      ],
+      header: ['Bagian / Kegiatan', 'Keterangan / Tanggal', 'Hadir / Jumlah', 'Hadir Sebagian', 'Izin', 'Alfa', '% / Rasio'],
+      widths: [40, 28, 15, 15, 10, 10, 14],
       rows: [
-        ['Paguyuban', id.paguyuban],
-        ['Perguruan Tinggi', id.universitas],
-        ['Periode Kepengurusan', id.periode],
-        ['Periode Laporan', id.triwulan],
-        ['Rentang Tanggal', id.rentang],
-        ['Jumlah Beswan Aktif', id.totalBeswan],
-        ['Jumlah Kegiatan Terlaksana', id.totalKegiatan],
-        ['Tanggal Cetak', id.dicetak],
-        ['Dokumen Acuan', 'Pedoman Dasar PSKSE UNSRAT (15 Agustus 2025)'],
+        ['IDENTITAS LAPORAN', '', '', '', '', '', ''],
+        ['Periode Kepengurusan', id.periode, '', '', '', '', ''],
+        ['Periode Laporan', id.triwulan, '', '', '', '', ''],
+        ['Rentang Tanggal', id.rentang, '', '', '', '', ''],
+        ['Jumlah Beswan Aktif', String(id.totalBeswan), id.totalBeswan, '', '', '', ''],
+        ['Jumlah Kegiatan Wajib/Selesai', String(id.totalKegiatan), id.totalKegiatan, '', '', '', ''],
+        ['Tanggal Cetak', id.dicetak, '', '', '', '', ''],
+        ['', '', '', '', '', '', ''],
+        ['STATUS KEAKTIFAN BESWAN', 'Kriteria', 'Jumlah', '', '', '', '% dari Total'],
+        ...r.classification.map(c => [c.status, c.keterangan, c.jumlah, '', '', '', `${c.persenDariTotal}%`]),
+        ['', '', '', '', '', '', ''],
+        ['KEHADIRAN PER KEGIATAN (DITUTUP)', 'Tanggal · Kategori', 'Hadir', 'Hadir Sebagian', 'Izin', 'Alfa', '% Hadir'],
+        ...(r.events.length
+          ? r.events.map(e => [
+              e.kegiatan,
+              `${e.tanggal} · ${e.kategori}`,
+              e.hadir,
+              e.hadirSebagian,
+              e.izin,
+              e.alfa,
+              `${e.persen}%`,
+            ])
+          : [['Belum ada kegiatan ditutup pada periode ini', '-', 0, 0, 0, 0, '0%']]),
       ],
     },
     {
-      name: '2. Rekap Kegiatan',
-      heading: ['Tabel Rekap Kegiatan & Kehadiran'],
-      header: ['No', 'Tanggal', 'Nama Kegiatan', 'Kategori', 'Poin Dasar', 'Hadir', 'Izin', 'Alfa', '% Hadir'],
-      widths: [6, 16, 42, 22, 11, 9, 9, 9, 11],
-      rows: r.events.map(e => [e.no, e.tanggal, e.kegiatan, e.kategori, e.poin, e.hadir, e.izin, e.alfa, e.persen]),
-    },
-    {
-      name: '3. Status Keaktifan',
-      heading: ['Tabel Rekap Status Keaktifan'],
-      header: ['Klasifikasi', 'Keterangan', 'Jumlah Beswan', '% dari Total'],
-      widths: [16, 34, 16, 16],
-      rows: r.classification.map(c => [c.status, c.keterangan, c.jumlah, c.persenDariTotal]),
-    },
-    {
-      name: '4. Rekomendasi SP',
+      name: 'Rekomendasi SP',
       heading: ['Tabel Rekomendasi Surat Peringatan (Pasal 12 Ayat 2)'],
       header: ['No', 'No. Registrasi', 'Nama Beswan', 'Jumlah Alfa', 'Rekomendasi', '% Keaktifan', 'Pembinaan'],
       widths: [6, 20, 34, 13, 30, 13, 16],
@@ -86,20 +134,31 @@ function sheets(r: ReportDoc): SheetSpec[] {
         : [['-', '-', 'Tidak ada beswan yang menyentuh ambang batas SP', '-', '-', '-', '-']],
     },
     {
-      name: '5. Lampiran Keaktifan',
-      heading: ['Lampiran Persentase Keaktifan Seluruh Beswan'],
-      header: ['No', 'No. Registrasi', 'Nama Beswan', 'Kelompok', 'Status', 'Hadir', 'Izin', 'Alfa', 'Total Poin', '% Keaktifan', 'Klasifikasi'],
-      widths: [6, 20, 34, 16, 12, 9, 9, 9, 12, 13, 14],
-      rows: r.appendix.map(a => [a.no, a.noReg, a.nama, a.kelompok, a.status, a.hadir, a.izin, a.alfa, a.poin, a.persen, a.klasifikasi]),
-    },
-    {
-      name: '6. Catatan Insiden',
+      name: 'Catatan Insiden',
       heading: ['Catatan Dugaan Pelanggaran / Insiden'],
       header: ['No', 'Tanggal', 'Nama Beswan', 'Lokasi', 'Kronologi', 'Pembinaan'],
       widths: [6, 16, 28, 22, 60, 16],
       rows: r.incidents.length
         ? r.incidents.map(i => [i.no, i.tanggal, i.nama, i.lokasi, i.kronologi, i.pembinaan])
         : [['-', '-', 'Tidak ada catatan insiden pada periode ini', '-', '-', '-']],
+    },
+    {
+      name: 'Metode',
+      heading: ['Metode Perhitungan Keaktifan & Poin — Pedoman Dasar PSKSE UNSRAT'],
+      header: ['Aspek', 'Penjelasan Aturan'],
+      widths: [28, 84],
+      rows: [
+        ['Persentase Keaktifan', 'Persentase = (Jumlah HADIR + IZIN disetujui) / Total kegiatan wajib yang menjadi tanggungan beswan × 100%, dibatasi maksimal 100%.'],
+        ['Kegiatan Opsional', 'Kategori Yayasan Opsional bersifat sukarela: hadir menambah +15 poin, tidak ikut bernilai 0 dan tidak dihitung sebagai alfa maupun penyebut persentase.'],
+        ['Klasifikasi Status', 'HIJAU: kehadiran ≥ 70% · KUNING: kehadiran 40% – 69,9% · MERAH: kehadiran < 40%.'],
+        ['Keterlambatan (Pasal 13)', 'Terlambat 0–30 menit: 100% poin penuh · 31–60 menit: 50% poin · > 60 menit: 1 poin mutlak.'],
+        ['Ketuntasan Kegiatan', 'Tidak mengikuti kegiatan hingga tuntas dipotong 50% dari nilai kedatangan (kembali 100% bila ada bukti darurat terverifikasi ≤ 1×24 jam).'],
+        ['Kuota Izin (Pasal 9)', 'Maksimal 8 kali izin disetujui per periode kepengurusan. Izin resmi bernilai 0 poin namun tidak menggugurkan persentase kehadiran.'],
+        ['Radar SP (Pasal 12)', 'Akumulasi 3× Alfa = Rekomendasi SP-1 · 6× Alfa = SP-2 · 9× Alfa = SP-3 (Rekomendasi Pemberhentian).'],
+        ['Daftar Kegiatan Periode Ini', r.matrixEvents.length
+          ? r.matrixEvents.map((e, i) => `${i + 1}. ${e.header}`).join(' | ')
+          : 'Belum ada kegiatan pada periode ini.'],
+      ],
     },
   ]
 }
@@ -196,9 +255,17 @@ function toCsv(r: ReportDoc): string {
   lines.push('')
 
   lines.push(q('LAMPIRAN PERSENTASE KEAKTIFAN'))
-  lines.push(['No', 'No. Registrasi', 'Nama Beswan', 'Kelompok', 'Status', 'Hadir', 'Izin', 'Alfa', 'Total Poin', '% Keaktifan', 'Klasifikasi'].map(q).join(','))
-  for (const a of r.appendix) {
-    lines.push([a.no, a.noReg, a.nama, a.kelompok, a.status, a.hadir, a.izin, a.alfa, a.poin, a.persen, a.klasifikasi].map(q).join(','))
+  lines.push([
+    'No', 'Nama Lengkap', 'Persentase (%)', 'Kategori',
+    ...r.matrixEvents.map(e => e.header),
+    'Total Poin', 'Hadir', 'Izin', 'Alfa', 'Kuota Izin', 'No. Registrasi', 'Kelompok', 'Status',
+  ].map(q).join(','))
+  for (const m of r.matrixRows) {
+    lines.push([
+      m.no, m.nama, m.persen, m.klasifikasi,
+      ...m.perEvent,
+      m.poin, m.hadir, m.izin, m.alfa, m.kuotaIzin, m.noReg, m.kelompok, m.status,
+    ].map(q).join(','))
   }
 
   return lines.join('\r\n')

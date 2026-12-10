@@ -58,6 +58,8 @@ export async function createApiTestClient() {
     bphBonusPost,
     bphExportGet,
     bphMemberAccessPatch,
+    bphMemberAttendancePut,
+    beswanLeavesGet,
   ] = await Promise.all([
     import('~~/server/api/auth/login.post'),
     import('~~/server/api/auth/logout.post'),
@@ -71,6 +73,8 @@ export async function createApiTestClient() {
     import('~~/server/api/bph/bonus.post'),
     import('~~/server/api/bph/export.get'),
     import('~~/server/api/bph/members/[id]/access.patch'),
+    import('~~/server/api/bph/members/[id]/attendance.put'),
+    import('~~/server/api/beswan/leaves.get'),
   ])
 
   const router = createRouter()
@@ -78,6 +82,7 @@ export async function createApiTestClient() {
   router.post('/api/auth/logout', authLogout.default)
   router.get('/api/auth/me', authMe.default)
   router.post('/api/beswan/checkin', beswanCheckin.default)
+  router.get('/api/beswan/leaves', beswanLeavesGet.default)
   router.post('/api/beswan/leaves', beswanLeavesPost.default)
   router.post('/api/bph/events', bphEventsPost.default)
   router.patch('/api/bph/events/:id', bphEventPatch.default)
@@ -86,6 +91,7 @@ export async function createApiTestClient() {
   router.post('/api/bph/bonus', bphBonusPost.default)
   router.get('/api/bph/export', bphExportGet.default)
   router.patch('/api/bph/members/:id/access', bphMemberAccessPatch.default)
+  router.put('/api/bph/members/:id/attendance', bphMemberAttendancePut.default)
 
   const app = createApp()
   app.use(router)

@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { useDb, schema } from '~~/server/database'
 import { requireBph } from '~~/server/utils/auth'
 import { calcAttendancePoints } from '~~/server/utils/points'
+import { syncLeaveForAttendance } from '~~/server/utils/leaves'
 
 /* ===========================================================================
    KOREKSI PRESENSI OLEH BPH (Pasal 13 Ayat 4)
@@ -18,7 +19,7 @@ interface Body {
 }
 
 export default defineEventHandler(async (event) => {
-  await requireBph(event)
+  const session = await requireBph(event)
   const id = getRouterParam(event, 'id')!
   const body = await readBody<Body>(event)
   const db = useDb()
@@ -61,6 +62,17 @@ export default defineEventHandler(async (event) => {
     pointsEarned: String(points),
     note: body?.note !== undefined ? (String(body.note).trim() || null) : att.note,
   }).where(eq(schema.attendances.id, id)).returning()
+
+  if (body?.status) {
+    await syncLeaveForAttendance({
+      userId: att.userId,
+      eventId: att.eventId,
+      status,
+      reason: (body?.note && String(body.note).trim()) || 'Izin dicatat melalui koreksi presensi BPH',
+      reviewerId: session.sub,
+      now: new Date(),
+    })
+  }
 
   return { ok: true, attendance: updated, points }
 })

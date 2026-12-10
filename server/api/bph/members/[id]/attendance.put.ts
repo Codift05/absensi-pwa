@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { useDb, schema } from '~~/server/database'
 import { requireBph } from '~~/server/utils/auth'
 import { calcAttendancePoints } from '~~/server/utils/points'
+import { syncLeaveForAttendance } from '~~/server/utils/leaves'
 import { eventStartAt, formatClock } from '~~/server/utils/time'
 
 /* ===========================================================================
@@ -128,6 +129,15 @@ export default defineEventHandler(async (event) => {
       },
     })
     .returning({ id: schema.attendances.id })
+
+  await syncLeaveForAttendance({
+    userId,
+    eventId,
+    status,
+    reason,
+    reviewerId: session.sub,
+    now,
+  })
 
   return {
     ok: true,

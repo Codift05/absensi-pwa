@@ -19,7 +19,7 @@ export default defineNuxtConfig({
         { name: 'theme-color', content: '#EAF0EC' },
         { name: 'mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
-        { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
+        { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
         { name: 'apple-mobile-web-app-title', content: 'Absen PSKSE' },
       ],
       link: [
@@ -57,7 +57,6 @@ export default defineNuxtConfig({
       theme_color: '#EAF0EC',
       background_color: '#EAF0EC',
       display: 'standalone',
-      display_override: ['fullscreen', 'standalone'],
       orientation: 'portrait',
       start_url: '/',
       scope: '/',

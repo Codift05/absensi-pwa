@@ -23,7 +23,7 @@ onMounted(() => {
 })
 
 const EXPORTS = [
-  { format: 'xlsx', label: 'Excel (.xlsx)', desc: '6 lembar kerja lengkap', icon: Table2, dark: false },
+  { format: 'xlsx', label: 'Excel (.xlsx)', desc: 'Rekap matriks tiap kegiatan & ringkasan', icon: Table2, dark: false },
   { format: 'docx', label: 'Word (.docx)', desc: 'Siap cetak & tanda tangan', icon: FileText, dark: true },
   { format: 'csv', label: 'CSV Lampiran', desc: 'Lampiran persentase keaktifan', icon: FileSpreadsheet, dark: false },
 ] as const

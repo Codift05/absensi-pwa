@@ -1,4 +1,4 @@
-import { unzipSync } from 'fflate'
+import { strFromU8, unzipSync } from 'fflate'
 import { eq, inArray } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApiTestClient } from './harness'
@@ -402,7 +402,12 @@ describe('API Integration Tests (isolated Neon test-suite branch)', () => {
     expect(xlsxRes.status).toBe(200)
     expect(xlsxRes.headers.get('content-type')).toContain('spreadsheetml.sheet')
     const xlsxBytes = new Uint8Array(await xlsxRes.arrayBuffer())
-    expect(Object.keys(unzipSync(xlsxBytes))).toContain('xl/workbook.xml')
+    const xlsxFiles = unzipSync(xlsxBytes)
+    expect(Object.keys(xlsxFiles)).toContain('xl/workbook.xml')
+    const wbXml = strFromU8(xlsxFiles['xl/workbook.xml']!)
+    expect(wbXml).toContain('name="Rekap Keaktifan"')
+    expect(wbXml).toContain('name="Ringkasan"')
+    expect(wbXml).toContain('name="Metode"')
 
     const docxRes = await bph.call('GET', '/api/bph/export?quarter=ALL&format=docx')
     expect(docxRes.status).toBe(200)
@@ -495,5 +500,34 @@ describe('API Integration Tests (isolated Neon test-suite branch)', () => {
     expect(okGeo.data.points).toBe(15)
     expect(okGeo.data.clock).toBe('00:05')
     expect(okGeo.data.distanceMeters).toBeLessThanOrEqual(500)
+
+    // 4. Koreksi BPH jadi IZIN otomatis muncul di halaman Izin & menambah kuota izin beswan
+    const corrIzin = await superAdmin.json('PUT', `/api/bph/members/${beswan1Id}/attendance`, {
+      eventId: geoEv.id,
+      status: 'IZIN',
+      reason: 'Sakit demam, surat izin menyusul ke pengurus',
+    })
+    expect(corrIzin.status).toBe(200)
+
+    const leavesAfterIzin = await b1.json<{ quota: { used: number }; items: Array<{ eventId: string; approvalStatus: string }> }>(
+      'GET',
+      '/api/beswan/leaves',
+    )
+    expect(leavesAfterIzin.status).toBe(200)
+    const syncedLeave = leavesAfterIzin.data.items.find(i => i.eventId === geoEv.id)
+    expect(syncedLeave?.approvalStatus).toBe('APPROVED')
+
+    // Jika BPH ubah lagi jadi HADIR, kuota izin otomatis dikembalikan (tidak nyangkut APPROVED)
+    const usedBefore = leavesAfterIzin.data.quota.used
+    const corrHadir = await superAdmin.json('PUT', `/api/bph/members/${beswan1Id}/attendance`, {
+      eventId: geoEv.id,
+      status: 'HADIR',
+      arrivedAt: '00:10',
+      reason: 'Ternyata hadir menyusul di lokasi',
+    })
+    expect(corrHadir.status).toBe(200)
+
+    const leavesAfterHadir = await b1.json<{ quota: { used: number } }>('GET', '/api/beswan/leaves')
+    expect(leavesAfterHadir.data.quota.used).toBe(usedBefore - 1)
   })
 })
