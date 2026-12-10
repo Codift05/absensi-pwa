@@ -35,6 +35,13 @@ export async function syncLeaveForAttendance(opts: {
           reviewNote: 'Disinkronkan dari koreksi presensi BPH',
         },
       })
+  } else if (opts.status === 'HADIR') {
+    /* Jika beswan tercatat HADIR, hapus pengajuan izin pada agenda tersebut
+       agar tidak muncul sebagai "Ditolak" dan tidak memotong kuota izin. */
+    await db.delete(schema.leaveRequests).where(and(
+      eq(schema.leaveRequests.userId, opts.userId),
+      eq(schema.leaveRequests.eventId, opts.eventId),
+    ))
   } else {
     await db.update(schema.leaveRequests)
       .set({
