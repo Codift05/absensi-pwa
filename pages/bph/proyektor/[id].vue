@@ -148,7 +148,7 @@ function onFs() { isFullscreen.value = !!document.fullscreenElement }
 
     <div
       v-else-if="data"
-      class="mx-auto flex min-h-dvh max-w-[1280px] flex-col px-4 lg:px-8"
+      class="mx-auto flex min-h-dvh lg:h-dvh lg:overflow-hidden max-w-[1280px] flex-col px-4 lg:px-8"
       style="padding-top: calc(env(safe-area-inset-top, 0px) + 16px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 20px)"
     >
       <!-- Kepala (tanpa eyebrow pill di atas judul) -->
@@ -186,9 +186,9 @@ function onFs() { isFullscreen.value = !!document.fullscreenElement }
         </div>
       </header>
 
-      <div class="mt-4 grid flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div class="mt-4 grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <!-- QR + PIN -->
-        <section class="ds-card flex flex-col items-center justify-center p-5 lg:p-10" style="border-radius:24px">
+        <section class="ds-card flex min-h-0 flex-col items-center justify-center p-5 lg:p-10" style="border-radius:24px">
           <div class="relative">
             <img
               v-if="qrDataUrl"
@@ -229,7 +229,7 @@ function onFs() { isFullscreen.value = !!document.fullscreenElement }
         </section>
 
         <!-- Daftar kehadiran langsung -->
-        <aside class="flex flex-col gap-3.5">
+        <aside class="flex min-h-0 flex-col gap-3.5">
           <!-- Sepasang statistik bersih tanpa lingkaran pastel -->
           <div class="ds-stat-pair">
             <div class="p-4">
