@@ -137,7 +137,7 @@ function onFs() { isFullscreen.value = !!document.fullscreenElement }
 </script>
 
 <template>
-  <div class="min-h-dvh bg-canvas">
+  <div class="h-dvh overflow-y-auto bg-canvas">
     <div v-if="error" class="flex min-h-dvh items-center justify-center p-8 text-center">
       <div>
         <p class="text-h1 font-bold text-text-primary">Agenda tidak dapat dibuka</p>
@@ -146,7 +146,11 @@ function onFs() { isFullscreen.value = !!document.fullscreenElement }
       </div>
     </div>
 
-    <div v-else-if="data" class="mx-auto flex min-h-dvh max-w-[1280px] flex-col p-4 lg:p-8">
+    <div
+      v-else-if="data"
+      class="mx-auto flex min-h-dvh max-w-[1280px] flex-col px-4 lg:px-8"
+      style="padding-top: calc(env(safe-area-inset-top, 0px) + 16px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 20px)"
+    >
       <!-- Kepala (tanpa eyebrow pill di atas judul) -->
       <header class="flex items-start justify-between gap-3">
         <div class="min-w-0">
