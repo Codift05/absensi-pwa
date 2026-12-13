@@ -41,6 +41,13 @@ export default defineEventHandler(async (event) => {
       eq(schema.leaveRequests.approvalStatus, 'APPROVED'),
     ))
 
+  const [pemohon] = await db
+    .select({ isComdev: schema.users.isComdev })
+    .from(schema.users)
+    .where(eq(schema.users.id, session.sub))
+    .limit(1)
+  const bebasKuota = Boolean(pemohon?.isComdev)
+
   /* Agenda yang masih bisa diajukan izin (belum ditutup, belum pernah diajukan) */
   const existingIds = new Set(rows.map(r => r.eventId))
   const openable = await db.select({
@@ -72,7 +79,14 @@ export default defineEventHandler(async (event) => {
   const today = todayWita()
 
   return {
-    quota: { used, max: MAX_LEAVE_QUOTA, remaining: Math.max(0, MAX_LEAVE_QUOTA - used) },
+    /*
+     * COMDEV tidak terikat kuota: max dan remaining bernilai null, yang dibaca
+     * layar sebagai tak terbatas. remaining null penting agar tombol Ajukan
+     * tidak pernah terkunci bagi mereka.
+     */
+    quota: bebasKuota
+      ? { used, max: null, remaining: null }
+      : { used, max: MAX_LEAVE_QUOTA, remaining: Math.max(0, MAX_LEAVE_QUOTA - used) },
     items: rows.map(r => ({
       ...r,
       startTime: r.startTime.slice(0, 5),

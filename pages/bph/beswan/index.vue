@@ -67,6 +67,10 @@ const GROUP = { REGULER: 'Reguler', KOAS_PROFESI: 'Koas & Profesi' }
                 v-else-if="m.canManageOrg"
                 class="shrink-0 rounded-full bg-tint px-2 py-0.5 text-[10px] font-bold text-emerald-deep"
               >Kelola</span>
+              <span
+                v-if="m.isComdev"
+                class="shrink-0 rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-emerald-deep"
+              >COMDEV</span>
             </span>
             <span class="block text-[11px] text-text-muted truncate">
               {{ m.noReg }} · {{ GROUP[m.studyGroup] }}<template v-if="m.position"> · {{ m.position }}</template>

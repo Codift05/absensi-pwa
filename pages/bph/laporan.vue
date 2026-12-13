@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FileSpreadsheet, FileText, Table2, Download, Printer, BadgeCheck } from 'lucide-vue-next'
+import { FileSpreadsheet, FileText, Table2, Download, Printer, BadgeCheck, ChevronRight, Sprout } from 'lucide-vue-next'
 
 useHead({ title: 'Laporan Yayasan KSE · BPH PSKSE UNSRAT' })
 
@@ -41,12 +41,30 @@ const BAR_COLOR: Record<string, string> = {
 
 const num = (v: number | string) => (typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.')) || 0)
 
-// Urutkan lampiran sebagai peringkat keaktifan (persentase tertinggi -> poin tertinggi -> alfa terendah)
-const rankedAppendix = computed(() => {
-  const list = [...(report.value?.appendix ?? [])]
-  list.sort((a, b) => (b.persen - a.persen) || (num(b.poin) - num(a.poin)) || (a.alfa - b.alfa))
-  return list
+/*
+ * Tautan ke berkas beswan di portal Kelola Beswan. Triwulan yang sedang
+ * dilihat ikut dibawa supaya rincian poinnya memakai periode yang sama dengan
+ * baris yang baru saja diketuk, dan `dari` dipakai halaman tujuan untuk
+ * memulangkan tombol kembali ke laporan ini, bukan ke daftar Kelola Beswan.
+ */
+const berkas = (userId: string) => ({
+  path: `/bph/beswan/${userId}`,
+  query: { dari: 'laporan', quarter: quarter.value },
 })
+
+// Urutkan lampiran sebagai peringkat keaktifan (persentase tertinggi -> poin tertinggi -> alfa terendah)
+function peringkat(list: NonNullable<typeof report.value>['appendix']) {
+  return [...list].sort((a, b) => (b.persen - a.persen) || (num(b.poin) - num(a.poin)) || (a.alfa - b.alfa))
+}
+
+/*
+ * Papan peringkat dipisah dua. COMDEV dibebaskan dari potongan poin dan dari
+ * hitungan SP, jadi mengurutkan mereka bersama beswan lain membandingkan dua
+ * hal yang aturannya berbeda. Lampiran yang dikirim ke Yayasan TIDAK dipisah -
+ * di sana seluruh 63 beswan tetap satu daftar.
+ */
+const rankedAppendix = computed(() => peringkat((report.value?.appendix ?? []).filter(a => !a.isComdev)))
+const rankedComdev = computed(() => peringkat((report.value?.appendix ?? []).filter(a => a.isComdev)))
 </script>
 
 <template>
@@ -156,17 +174,19 @@ const rankedAppendix = computed(() => {
     <section v-if="report?.spRecommendations?.length" class="ds-card mb-3.5 overflow-hidden" style="border-radius:22px">
       <h3 class="px-4 pt-3.5 pb-2 text-body font-semibold text-text-primary">Rekomendasi Surat Peringatan</h3>
       <div class="divide-y divide-hairline">
-        <div
+        <NuxtLink
           v-for="s in report.spRecommendations"
           :key="s.noReg"
-          class="flex items-center gap-3 px-4 py-2.5"
+          :to="berkas(s.userId)"
+          class="ds-tap flex items-center gap-3 px-4 py-2.5"
         >
           <span class="min-w-0 flex-1">
             <span class="block text-caption font-semibold text-text-primary truncate">{{ s.nama }}</span>
             <span class="block text-[11px] text-text-muted">{{ s.noReg }} · {{ s.alfa }}× alfa · {{ s.persen }}%</span>
           </span>
           <span class="shrink-0 text-caption font-bold" style="color:#C2410C">{{ s.tingkat }}</span>
-        </div>
+          <ChevronRight :size="15" :stroke-width="2.2" class="-ml-1 shrink-0 text-text-muted" aria-hidden="true" />
+        </NuxtLink>
       </div>
     </section>
 
@@ -175,15 +195,16 @@ const rankedAppendix = computed(() => {
       <div class="px-4 pt-4 pb-2.5">
         <h3 class="text-body font-semibold text-text-primary">Peringkat Keaktifan</h3>
         <p class="text-[11px] text-text-muted">
-          {{ rankedAppendix.length }} beswan aktif · urut persentase &amp; poin tertinggi
+          {{ rankedAppendix.length }} beswan · urut persentase &amp; poin tertinggi · di luar COMDEV
         </p>
       </div>
 
       <div class="divide-y divide-hairline">
-        <div
+        <NuxtLink
           v-for="(a, idx) in rankedAppendix"
           :key="a.noReg"
-          class="flex items-center gap-3 px-4 py-2.5"
+          :to="berkas(a.userId)"
+          class="ds-tap flex items-center gap-3 px-4 py-2.5"
         >
           <span
             class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-caption tabular-nums"
@@ -201,8 +222,54 @@ const rankedAppendix = computed(() => {
             class="shrink-0 text-caption font-bold tabular-nums"
             :style="{ color: STATUS_COLOR[a.klasifikasi] }"
           >{{ String(a.persen).replace('.', ',') }}%</span>
-        </div>
+          <ChevronRight :size="15" :stroke-width="2.2" class="-ml-1 shrink-0 text-text-muted" aria-hidden="true" />
+        </NuxtLink>
       </div>
+    </section>
+
+    <!-- Papan peringkat COMDEV, terpisah karena aturannya berbeda -->
+    <section v-if="rankedComdev.length" class="ds-card mb-2 overflow-hidden" style="border-radius:22px">
+      <div class="px-4 pt-4 pb-2.5">
+        <h3 class="flex items-center gap-1.5 text-body font-semibold text-text-primary">
+          <Sprout :size="16" :stroke-width="2.2" class="text-emerald-deep" aria-hidden="true" />
+          Community Development
+        </h3>
+        <p class="text-[11px] text-text-muted">
+          {{ rankedComdev.length }} anggota · dibebaskan dari potongan poin, hitungan SP, dan kuota izin
+        </p>
+      </div>
+
+      <div class="divide-y divide-hairline">
+        <NuxtLink
+          v-for="(a, idx) in rankedComdev"
+          :key="a.noReg"
+          :to="berkas(a.userId)"
+          class="ds-tap flex items-center gap-3 px-4 py-2.5"
+        >
+          <span
+            class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-caption tabular-nums"
+            :class="idx < 3 ? 'bg-[#A3F752] font-extrabold text-[#111111]' : 'font-medium text-text-muted'"
+          >{{ idx + 1 }}</span>
+
+          <span class="min-w-0 flex-1">
+            <span class="block text-caption font-semibold text-text-primary truncate">{{ a.nama }}</span>
+            <span class="block text-[11px] text-text-muted">
+              {{ a.noReg }} · {{ a.hadir }}H {{ a.izin }}I {{ a.alfa }}A · {{ a.poin }} pt
+            </span>
+          </span>
+
+          <span
+            class="shrink-0 text-caption font-bold tabular-nums"
+            :style="{ color: STATUS_COLOR[a.klasifikasi] }"
+          >{{ String(a.persen).replace('.', ',') }}%</span>
+          <ChevronRight :size="15" :stroke-width="2.2" class="-ml-1 shrink-0 text-text-muted" aria-hidden="true" />
+        </NuxtLink>
+      </div>
+
+      <p class="border-t border-hairline px-4 py-2.5 text-[11px] text-text-muted">
+        Lampiran yang dikirim ke Yayasan tetap memuat seluruh beswan dalam satu daftar; pemisahan ini
+        hanya berlaku di layar.
+      </p>
     </section>
 
     <p v-if="pending && !report" class="py-6 text-center text-body text-text-muted">Menyiapkan laporan…</p>

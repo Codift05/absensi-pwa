@@ -18,41 +18,64 @@ export interface CategorySpec {
   alfa: number
   /** Poin izin resmi - selalu 0 */
   izin: 0
+  /**
+   * Apakah alfa di kategori ini ikut menghitung menuju SP (Pasal 12).
+   *
+   * Pasal 12 Ayat 2 berbunyi "tidak mengikuti kegiatan Karya Salemba Empat",
+   * dan rapat kepanitiaan/divisi bukan kegiatan resmi paguyuban maupun
+   * Yayasan. Hasil rapat pengurus: alfa di rapat divisi TIDAK membawa beswan
+   * menuju SP, tetapi yang hadir tetap memperoleh poin sesuai Pasal 13 Ayat 2b.
+   */
+  countsForSp: boolean
 }
 
 /** 4.1 Matriks Bobot Poin Dasar Kegiatan (Pasal 13 Ayat 1 & 2) */
 export const CATEGORY_MATRIX: Record<EventCategory, CategorySpec> = {
   YAYASAN_CAMP: {
-    code: 'YAYASAN_CAMP', base: 25, alfa: -15, izin: 0,
+    code: 'YAYASAN_CAMP', base: 25, alfa: -15, izin: 0, countsForSp: true,
     label: 'Kegiatan Yayasan KSE & Donatur (Khusus Camp)', short: 'Yayasan Camp',
   },
   YAYASAN_REG: {
-    code: 'YAYASAN_REG', base: 20, alfa: -15, izin: 0,
+    code: 'YAYASAN_REG', base: 20, alfa: -15, izin: 0, countsForSp: true,
     label: 'Kegiatan atau Rapat Yayasan KSE & Donatur', short: 'Yayasan Reguler',
   },
   YAYASAN_OPSIONAL: {
-    code: 'YAYASAN_OPSIONAL', base: 15, alfa: 0, izin: 0,
+    code: 'YAYASAN_OPSIONAL', base: 10, alfa: 0, izin: 0, countsForSp: false,
+    /*
+     * Tarif 10 mengikuti angka yang benar-benar dipakai paguyuban pada
+     * HUT ILUNI UI 2026 (9 beswan hadir, masing-masing 10 poin). Kategori ini
+     * sendiri tidak ada di Pedoman Dasar dan berdiri di atas Pasal 27:
+     * hal yang belum ditetapkan diatur dalam rapat pengurus.
+     */
     label: 'Kegiatan Opsional Yayasan / Umum (Sukarela)', short: 'Yayasan Opsional',
   },
   PAGUYUBAN_OFF: {
-    code: 'PAGUYUBAN_OFF', base: 15, alfa: -10, izin: 0,
+    code: 'PAGUYUBAN_OFF', base: 15, alfa: -10, izin: 0, countsForSp: true,
     label: 'Kegiatan Offline Paguyuban Sabua KSE UNSRAT', short: 'Paguyuban Offline',
   },
   PAGUYUBAN_ON: {
-    code: 'PAGUYUBAN_ON', base: 10, alfa: -10, izin: 0,
+    code: 'PAGUYUBAN_ON', base: 10, alfa: -10, izin: 0, countsForSp: true,
     label: 'Kegiatan Online Paguyuban Sabua KSE UNSRAT', short: 'Paguyuban Online',
   },
   RAPAT_OFF: {
-    code: 'RAPAT_OFF', base: 10, alfa: -10, izin: 0,
+    code: 'RAPAT_OFF', base: 10, alfa: -10, izin: 0, countsForSp: false,
     label: 'Rapat Offline Kepanitiaan Paguyuban', short: 'Rapat Offline',
   },
   RAPAT_ON: {
-    code: 'RAPAT_ON', base: 5, alfa: -10, izin: 0,
+    code: 'RAPAT_ON', base: 5, alfa: -10, izin: 0, countsForSp: false,
     label: 'Rapat Online Kepanitiaan Paguyuban', short: 'Rapat Online',
   },
 }
 
 export const CATEGORY_LIST = Object.values(CATEGORY_MATRIX)
+
+/**
+ * Kategori yang alfanya ikut menghitung menuju SP (Pasal 12 Ayat 2).
+ * Rapat kepanitiaan/divisi sengaja tidak masuk - lihat `countsForSp`.
+ */
+export const SP_CATEGORIES: EventCategory[] = CATEGORY_LIST
+  .filter(c => c.countsForSp)
+  .map(c => c.code)
 
 /* ---------------------------------------------------------------------------
    4.2 Ketentuan Keterlambatan (Pasal 13 Ayat 3)

@@ -1,11 +1,26 @@
 <script setup lang="ts">
-import { AlertTriangle, PencilLine, CheckCircle2, ShieldCheck } from 'lucide-vue-next'
+import { AlertTriangle, PencilLine, CheckCircle2, ShieldCheck, Users, ChevronRight, FileText, ExternalLink, UserRound, Sprout } from 'lucide-vue-next'
 import { errMessage, fmtPoints, fmtPercent } from '~/utils/format'
 
 const route = useRoute()
 const toast = useToast()
 const { isSuperAdmin, user: me } = useAuth()
 const id = computed(() => String(route.params.id))
+
+/*
+ * Berkas ini dapat dibuka dari dua tempat: daftar Kelola Beswan, dan baris
+ * nama di Laporan Yayasan. Tombol kembali harus memulangkan ke tempat asal,
+ * kalau tidak BPH yang sedang menelusuri peringkat akan terlempar ke daftar
+ * lain dan kehilangan posisi bacanya.
+ */
+const asal = computed(() => {
+  if (route.query.dari === 'laporan') {
+    const q = route.query.quarter
+    return { label: 'Laporan Yayasan', to: `/bph/laporan${q ? `?quarter=${q}` : ''}` }
+  }
+  if (route.query.dari === 'radar') return { label: 'Radar SP', to: '/bph/radar' }
+  return { label: 'Kelola Beswan', to: '/bph/beswan' }
+})
 
 const togglingAccess = ref(false)
 async function toggleOrgAccess() {
@@ -26,11 +41,27 @@ async function toggleOrgAccess() {
   }
 }
 
-const { data, refresh, pending, error } = await useFetch(() => `/api/bph/members/${id.value}`, { lazy: false })
+/*
+ * Periode mengikuti filter triwulan yang sedang dipakai di halaman asal.
+ * Tanpa ini, baris yang di Laporan tertulis 20% bisa terbuka menjadi angka
+ * lain di sini, dan BPH menyangka salah satunya keliru.
+ */
+const periode = computed(() => (route.query.quarter ? String(route.query.quarter) : undefined))
+
+const { data, refresh, pending, error } = await useFetch(
+  () => `/api/bph/members/${id.value}`,
+  { query: { quarter: periode }, lazy: false },
+)
 
 useHead({ title: () => `${data.value?.profile.fullName ?? 'Beswan'} · BPH PSKSE UNSRAT` })
 
 const GROUP = { REGULER: 'Reguler', KOAS_PROFESI: 'Koas & Profesi' }
+
+/* Pasal 9 Ayat 6: pengajuan biasa paling lambat H-1, sisanya jalur darurat. */
+const JENIS_IZIN: Record<string, string> = {
+  REGULER_H1: 'Diajukan H-1',
+  DARURAT_HARI_H: 'Darurat hari-H',
+}
 
 const STATUS_UI: Record<string, { label: string; cls: string }> = {
   HADIR: { label: 'Hadir', cls: 'bg-tint text-emerald-deep' },
@@ -87,7 +118,7 @@ async function simpan() {
     <UiScreenHeader
       :title="data?.profile.fullName ?? 'Memuat…'"
       :subtitle="data ? `${data.profile.noReg} · ${GROUP[data.profile.studyGroup]}` : ''"
-      back="/bph/beswan"
+      :back="asal.to"
     />
 
     <UiErrorState
@@ -118,7 +149,7 @@ async function simpan() {
           <div class="px-3 py-3 text-center">
             <p class="text-[11px] text-text-muted">Kuota Izin</p>
             <p class="text-h2 font-bold tabular-nums text-text-primary">
-              {{ data.quota.used }}<span class="text-caption font-medium text-text-muted">/{{ data.quota.max }}</span>
+              {{ data.quota.used }}<span class="text-caption font-medium text-text-muted">/{{ data.quota.max ?? 'tak terbatas' }}</span>
             </p>
           </div>
         </div>
@@ -127,6 +158,46 @@ async function simpan() {
           {{ data.recap?.alfa ?? 0 }} alfa dari {{ data.recap?.accountableEvents ?? 0 }} kegiatan tanggungannya
         </div>
       </section>
+
+      <!--
+        Hak khusus COMDEV. Ditulis terbuka supaya BPH tahu persis mengapa
+        angka orang ini berbeda dari beswan lain, dan dari mana dasarnya -
+        sebab dasarnya bukan Pedoman, melainkan keputusan rapat pengurus.
+      -->
+      <section
+        v-if="data.profile.isComdev"
+        class="mb-3 rounded-[20px] bg-tint px-4 py-3.5"
+      >
+        <p class="flex items-center gap-1.5 text-caption font-semibold text-emerald-deep">
+          <Sprout :size="15" :stroke-width="2.2" class="shrink-0" aria-hidden="true" />
+          Community Development
+        </p>
+        <ul class="mt-1.5 space-y-1 text-[11px] leading-relaxed text-emerald-deep/90">
+          <li>· Hadir tetap mendapat poin seperti beswan lain</li>
+          <li>· Tidak hadir tidak dipotong poin dan tidak menghitung menuju SP</li>
+          <li>· Tidak terikat kuota 8 izin</li>
+          <li>· Potongan tetap dapat diberikan manual bila sengaja tidak mengikuti kegiatan</li>
+        </ul>
+      </section>
+
+      <!--
+        Jalur ke portal Kelola Beswan. Hanya muncul bila berkas ini dibuka dari
+        luar portal itu (mis. dari Laporan), karena kalau datang dari daftarnya
+        sendiri tombol kembali sudah mengantar ke tempat yang sama.
+      -->
+      <NuxtLink
+        v-if="route.query.dari"
+        to="/bph/beswan"
+        class="ds-card ds-tap mb-3 flex items-center gap-3 px-4 py-3.5"
+        style="border-radius:20px"
+      >
+        <Users :size="17" :stroke-width="2.2" class="shrink-0 text-emerald-deep" aria-hidden="true" />
+        <span class="min-w-0 flex-1">
+          <span class="block text-caption font-semibold text-text-primary">Kelola Beswan</span>
+          <span class="block text-[11px] text-text-muted">Cari beswan lain dan betulkan catatan presensinya</span>
+        </span>
+        <ChevronRight :size="16" :stroke-width="2.2" class="shrink-0 text-text-muted" aria-hidden="true" />
+      </NuxtLink>
 
       <!-- Kontrol izin Kelola Paguyuban (khusus Super Admin) -->
       <section
@@ -168,7 +239,10 @@ async function simpan() {
       </div>
 
       <!-- Riwayat lengkap, termasuk yang belum punya catatan -->
-      <h2 class="mb-2 text-body font-semibold text-text-primary">Riwayat Presensi</h2>
+      <div class="mb-2">
+        <h2 class="text-body font-semibold text-text-primary">Riwayat Presensi</h2>
+        <p class="text-[11px] text-text-muted">Ketuk satu baris untuk membetulkan status atau jam kedatangannya</p>
+      </div>
 
       <section class="ds-card mb-4 overflow-hidden" style="border-radius:22px">
         <div class="divide-y divide-hairline">
@@ -215,7 +289,9 @@ async function simpan() {
               <div class="flex items-start justify-between gap-3">
                 <span class="min-w-0">
                   <span class="block text-caption font-semibold text-text-primary truncate">{{ l.eventTitle }}</span>
-                  <span class="block text-[11px] text-text-muted">{{ l.dateLabel }}</span>
+                  <span class="block text-[11px] text-text-muted">
+                    {{ l.dateLabel }} · {{ JENIS_IZIN[l.leaveType] ?? l.leaveType }}
+                  </span>
                 </span>
                 <span class="ds-badge shrink-0" :class="l.approvalStatus === 'APPROVED'
                   ? 'bg-tint text-emerald-deep'
@@ -223,7 +299,60 @@ async function simpan() {
                   {{ l.approvalStatus === 'APPROVED' ? 'Disetujui' : l.approvalStatus === 'REJECTED' ? 'Ditolak' : 'Menunggu' }}
                 </span>
               </div>
-              <p class="mt-1 text-[11px] text-text-muted">{{ l.reason }}</p>
+
+              <p class="mt-1.5 text-[11px] leading-relaxed text-text-muted">{{ l.reason }}</p>
+
+              <!-- Catatan peninjau, bila BPH menuliskannya saat menyetujui atau menolak -->
+              <p
+                v-if="l.reviewNote && !l.grantedByBph"
+                class="mt-1.5 border-l-2 border-hairline pl-2.5 text-[11px] text-text-muted"
+              >
+                Catatan peninjau: {{ l.reviewNote }}
+              </p>
+
+              <!--
+                Hanya ada dua asal perizinan, dan keduanya ditampilkan apa
+                adanya: diizinkan pengelola (lewat koreksi presensi, memang
+                tidak melewati pengajuan bersurat) atau diajukan beswan
+                sendiri. Untuk yang kedua surat selalu wajib, sehingga baris
+                tanpa tautan adalah catatan lama yang suratnya masih harus
+                ditagih - bukan kategori tersendiri.
+              -->
+              <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                <span
+                  v-if="l.grantedByBph"
+                  class="inline-flex items-center gap-1.5 rounded-full bg-canvas px-3 py-1.5 text-[11px] text-text-muted"
+                >
+                  <ShieldCheck :size="13" :stroke-width="2.2" class="shrink-0" aria-hidden="true" />
+                  Diizinkan pengelola
+                </span>
+                <span
+                  v-else
+                  class="inline-flex items-center gap-1.5 rounded-full bg-canvas px-3 py-1.5 text-[11px] text-text-muted"
+                >
+                  <UserRound :size="13" :stroke-width="2.2" class="shrink-0" aria-hidden="true" />
+                  Diajukan beswan
+                </span>
+
+                <a
+                  v-if="l.letterUrl"
+                  :href="l.letterUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="ds-tap inline-flex max-w-full items-center gap-1.5 rounded-full bg-tint px-3 py-1.5 text-[11px] font-semibold text-emerald-deep"
+                >
+                  <FileText :size="13" :stroke-width="2.2" class="shrink-0" aria-hidden="true" />
+                  <span class="truncate">Buka surat izin</span>
+                  <ExternalLink :size="12" :stroke-width="2.2" class="shrink-0 opacity-70" aria-hidden="true" />
+                </a>
+                <span
+                  v-else-if="!l.grantedByBph"
+                  class="inline-flex items-center gap-1.5 rounded-full bg-amber-tint px-3 py-1.5 text-[11px] font-medium text-amber-ink"
+                >
+                  <AlertTriangle :size="13" :stroke-width="2.2" class="shrink-0" aria-hidden="true" />
+                  Surat belum dilampirkan
+                </span>
+              </div>
             </div>
           </div>
         </section>

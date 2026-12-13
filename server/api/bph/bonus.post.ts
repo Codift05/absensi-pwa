@@ -13,8 +13,18 @@ export default defineEventHandler(async (event) => {
 
   if (!userId) throw createError({ statusCode: 400, statusMessage: 'Beswan wajib dipilih.' })
   if (!activityName) throw createError({ statusCode: 400, statusMessage: 'Nama program kerja wajib diisi.' })
-  if (!Number.isFinite(points) || points <= 0 || points > 100) {
-    throw createError({ statusCode: 400, statusMessage: 'Poin tambahan harus bernilai 1 sampai 100.' })
+  /*
+   * Nilai minus diizinkan. Selain poin tambahan proker (Pasal 13 Ayat 2c),
+   * jalur ini juga dipakai untuk potongan yang diputuskan pengurus - misalnya
+   * anggota COMDEV yang dibebaskan dari sanksi otomatis tetapi terbukti
+   * sengaja tidak mengikuti kegiatan. Nol ditolak karena tidak menyatakan apa
+   * pun, dan setiap penyesuaian wajib membawa nama kegiatan serta pemberinya.
+   */
+  if (!Number.isFinite(points) || points === 0 || Math.abs(points) > 100) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Penyesuaian poin harus antara -100 sampai 100, dan tidak boleh nol.',
+    })
   }
 
   const db = useDb()

@@ -76,6 +76,8 @@ export interface ReportDoc {
   }[]
   spRecommendations: {
     no: number
+    /* Dipakai layar untuk menautkan baris ke berkas beswannya. */
+    userId: string
     noReg: string
     nama: string
     alfa: number
@@ -93,6 +95,15 @@ export interface ReportDoc {
   }[]
   appendix: {
     no: number
+    /* Dipakai layar untuk menautkan baris ke berkas beswannya. */
+    userId: string
+    /*
+     * Penanda COMDEV. Lampiran ke Yayasan tetap memuat seluruh beswan dalam
+     * satu daftar - penanda ini hanya dipakai layar untuk memisahkan papan
+     * peringkat, karena mengadu orang yang dibebaskan dari sanksi dengan yang
+     * tidak akan menghasilkan urutan yang menyesatkan.
+     */
+    isComdev: boolean
     noReg: string
     nama: string
     kelompok: string
@@ -275,12 +286,19 @@ export async function buildReport(period: PeriodFilter): Promise<ReportDoc> {
 
     spRecommendations: recap
       .filter(r => r.spLevel > 0)
-      .sort((a, b) => b.spLevel - a.spLevel || b.alfa - a.alfa)
+      .sort((a, b) => b.spLevel - a.spLevel || b.alfaSp - a.alfaSp)
       .map((r, i) => ({
         no: i + 1,
+        userId: r.userId,
         noReg: r.noReg,
         nama: r.fullName,
-        alfa: r.alfa,
+        /*
+         * Angka yang mendasari tingkat SP, bukan cacah alfa pada triwulan yang
+         * sedang dilihat. Memakai yang kedua membuat lampiran menulis hal yang
+         * saling bertentangan, mis. "2x alfa - Rekomendasi SP-1" padahal
+         * ambang SP-1 adalah 3 kali.
+         */
+        alfa: r.alfaSp,
         tingkat: r.spLabel,
         persen: r.attendancePercent,
         dibina: counseled.find(c => c.user_id === r.userId && c.level === r.spLevel)?.is_counseled
@@ -298,6 +316,8 @@ export async function buildReport(period: PeriodFilter): Promise<ReportDoc> {
 
     appendix: recap.map((r, i) => ({
       no: i + 1,
+      userId: r.userId,
+      isComdev: r.isComdev,
       noReg: r.noReg,
       nama: r.fullName,
       kelompok: r.studyGroup === 'KOAS_PROFESI' ? 'Koas & Profesi' : 'Reguler',

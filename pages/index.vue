@@ -52,7 +52,9 @@ const miniBars = computed(() => {
 const spSub = computed(() => {
   const r = recap.value
   if (!r) return ''
-  if (r.spLevel === 0) return `${r.alfa}/3 SP-1`
+  /* Angka yang mendasari SP adalah alfa kegiatan resmi sejak awal
+     kepengurusan (alfaSp), bukan cacah alfa yang tampil di kartu ini. */
+  if (r.spLevel === 0) return `${r.alfaSp}/3 SP-1`
   return r.spLabel
 })
 
@@ -313,11 +315,11 @@ function onVisible() {
           <div class="mt-3 flex items-end justify-between gap-2">
             <p class="ds-figure">
               <span class="ds-value text-[22px] leading-none">{{ recap.leaveUsed }}</span>
-              <span class="ds-unit">/{{ recap.leaveQuota }}</span>
+              <span class="ds-unit">/{{ recap.leaveQuota ?? 'bebas' }}</span>
             </p>
             <div class="grid grid-cols-4 gap-1 pb-0.5" aria-hidden="true">
               <span
-                v-for="i in recap.leaveQuota"
+                v-for="i in (recap.leaveQuota ?? 0)"
                 :key="i"
                 class="h-1.5 w-1.5 rounded-full"
                 :class="i <= recap.leaveUsed ? 'bg-ink' : 'bg-[#CBD5E1]'"
@@ -352,7 +354,7 @@ function onVisible() {
                 v-for="step in 3"
                 :key="step"
                 class="h-1.5 w-1.5 rounded-full"
-                :class="step <= (recap.alfa % 3 || (recap.alfa > 0 ? 3 : 0)) ? 'bg-coral-ink' : 'bg-[#CBD5E1]'"
+                :class="step <= (recap.alfaSp % 3 || (recap.alfaSp > 0 ? 3 : 0)) ? 'bg-coral-ink' : 'bg-[#CBD5E1]'"
               />
             </div>
           </div>

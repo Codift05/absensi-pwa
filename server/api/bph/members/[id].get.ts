@@ -31,6 +31,7 @@ export default defineEventHandler(async (event) => {
       memberStatus: schema.users.memberStatus,
       role: schema.users.role,
       position: schema.users.position,
+      isComdev: schema.users.isComdev,
       isSuperAdmin: schema.users.isSuperAdmin,
       canManageOrg: schema.users.canManageOrg,
       isActive: schema.users.isActive,
@@ -76,6 +77,8 @@ export default defineEventHandler(async (event) => {
       letterUrl: schema.leaveRequests.letterUrl,
       approvalStatus: schema.leaveRequests.approvalStatus,
       reviewNote: schema.leaveRequests.reviewNote,
+      grantedByBph: schema.leaveRequests.grantedByBph,
+      createdAt: schema.leaveRequests.createdAt,
       eventTitle: schema.events.title,
       eventDate: schema.events.eventDate,
     })
@@ -124,7 +127,8 @@ export default defineEventHandler(async (event) => {
     period,
     quota: {
       used: recapRows[0]?.leaveUsed ?? 0,
-      max: MAX_LEAVE_QUOTA,
+      /* null = tak terbatas, berlaku untuk anggota COMDEV. */
+      max: profile[0].isComdev ? null : MAX_LEAVE_QUOTA,
     },
     /** Kegiatan yang belum punya catatan: inilah kandidat utama keluhan. */
     missingCount: timeline.filter(t => t.status === null).length,

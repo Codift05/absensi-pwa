@@ -13,18 +13,44 @@ import {
   round1,
   spLabel,
   spLevelFromAlfa,
+  SP_CATEGORIES,
 } from '~~/server/utils/points'
 
 describe('CATEGORY_MATRIX', () => {
-  it('memuat 7 kategori dengan bobot sesuai Pedoman Dasar', () => {
-    expect(Object.keys(CATEGORY_MATRIX)).toHaveLength(7)
+  it('memakai bobot persis seperti Pasal 13 Ayat 1 dan 2', () => {
     expect(CATEGORY_MATRIX.YAYASAN_CAMP).toMatchObject({ base: 25, alfa: -15, izin: 0 })
     expect(CATEGORY_MATRIX.YAYASAN_REG).toMatchObject({ base: 20, alfa: -15, izin: 0 })
-    expect(CATEGORY_MATRIX.YAYASAN_OPSIONAL).toMatchObject({ base: 15, alfa: 0, izin: 0 })
     expect(CATEGORY_MATRIX.PAGUYUBAN_OFF).toMatchObject({ base: 15, alfa: -10, izin: 0 })
     expect(CATEGORY_MATRIX.PAGUYUBAN_ON).toMatchObject({ base: 10, alfa: -10, izin: 0 })
     expect(CATEGORY_MATRIX.RAPAT_OFF).toMatchObject({ base: 10, alfa: -10, izin: 0 })
     expect(CATEGORY_MATRIX.RAPAT_ON).toMatchObject({ base: 5, alfa: -10, izin: 0 })
+  })
+
+  /*
+   * Kategori opsional TIDAK ada di Pedoman Dasar. Ia berdiri di atas Pasal 27
+   * (hal yang belum ditetapkan diatur dalam rapat pengurus) dan tarifnya
+   * mengikuti angka yang benar-benar dipakai pada HUT ILUNI UI 2026.
+   */
+  it('memakai tarif 10 untuk kategori opsional di luar Pedoman', () => {
+    expect(Object.keys(CATEGORY_MATRIX)).toHaveLength(7)
+    expect(CATEGORY_MATRIX.YAYASAN_OPSIONAL).toMatchObject({ base: 10, alfa: 0, izin: 0 })
+  })
+
+  it('mengecualikan rapat kepanitiaan dari hitungan SP', () => {
+    expect(SP_CATEGORIES).toEqual(
+      expect.arrayContaining(['YAYASAN_CAMP', 'YAYASAN_REG', 'PAGUYUBAN_OFF', 'PAGUYUBAN_ON']),
+    )
+    expect(SP_CATEGORIES).not.toContain('RAPAT_OFF')
+    expect(SP_CATEGORIES).not.toContain('RAPAT_ON')
+    expect(SP_CATEGORIES).not.toContain('YAYASAN_OPSIONAL')
+  })
+
+  it('tetap memberi poin kehadiran pada rapat yang dikecualikan dari SP', () => {
+    // Pasal 13 Ayat 2b tetap berlaku walau alfanya tidak menggiring ke SP.
+    expect(CATEGORY_MATRIX.RAPAT_OFF.countsForSp).toBe(false)
+    expect(CATEGORY_MATRIX.RAPAT_OFF.base).toBe(10)
+    expect(CATEGORY_MATRIX.RAPAT_ON.countsForSp).toBe(false)
+    expect(CATEGORY_MATRIX.RAPAT_ON.base).toBe(5)
   })
 })
 

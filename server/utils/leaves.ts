@@ -25,6 +25,8 @@ export async function syncLeaveForAttendance(opts: {
         reviewedBy: opts.reviewerId,
         reviewedAt: opts.now,
         reviewNote: 'Disinkronkan dari koreksi presensi BPH',
+        /* Izin ini lahir dari koreksi presensi, bukan dari pengajuan beswan. */
+        grantedByBph: true,
       })
       .onConflictDoUpdate({
         target: [schema.leaveRequests.userId, schema.leaveRequests.eventId],
@@ -33,6 +35,7 @@ export async function syncLeaveForAttendance(opts: {
           reviewedBy: opts.reviewerId,
           reviewedAt: opts.now,
           reviewNote: 'Disinkronkan dari koreksi presensi BPH',
+          grantedByBph: true,
         },
       })
   } else if (opts.status === 'HADIR') {

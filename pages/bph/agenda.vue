@@ -4,20 +4,22 @@ import {
   Pencil, Trash2, AlertTriangle, MapPin, LocateFixed,
 } from 'lucide-vue-next'
 import { errMessage } from '~/utils/format'
+/*
+ * Matriks poin diambil langsung dari sumber tunggalnya, bukan disalin ulang
+ * di sini. Salinan tangan yang dulu ada di berkas ini sempat tertinggal saat
+ * tarif kategori opsional diubah, sehingga layar menjanjikan +15 poin padahal
+ * yang diberikan +10. points.ts murni tanpa dependensi, jadi aman dipakai
+ * di sisi klien.
+ */
+import { CATEGORY_LIST } from '~~/server/utils/points'
 
 useHead({ title: 'Manajemen Agenda · BPH PSKSE UNSRAT' })
 
 const toast = useToast()
 
-const CATEGORIES = [
-  { code: 'YAYASAN_CAMP', short: 'Yayasan Camp', base: 25, alfa: -15 },
-  { code: 'YAYASAN_REG', short: 'Yayasan Reguler', base: 20, alfa: -15 },
-  { code: 'PAGUYUBAN_OFF', short: 'Paguyuban Offline', base: 15, alfa: -10 },
-  { code: 'PAGUYUBAN_ON', short: 'Paguyuban Online', base: 10, alfa: -10 },
-  { code: 'RAPAT_OFF', short: 'Rapat Offline', base: 10, alfa: -10 },
-  { code: 'RAPAT_ON', short: 'Rapat Online', base: 5, alfa: -10 },
-  { code: 'YAYASAN_OPSIONAL', short: 'Yayasan Opsional (Sukarela)', base: 15, alfa: 0 },
-] as const
+const CATEGORIES = CATEGORY_LIST.map(c => ({
+  code: c.code, short: c.short, base: c.base, alfa: c.alfa, countsForSp: c.countsForSp,
+}))
 
 const FILTERS = [
   { value: '', label: 'Semua' },

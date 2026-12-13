@@ -28,8 +28,12 @@ const quota = computed(() => data.value?.quota)
 /* Selama kuota belum tiba dari server, keadaannya BELUM DIKETAHUI, bukan habis.
    Menganggapnya habis membuat halaman sempat menuduh beswan kehabisan jatah izin
    dan mengunci tombol Ajukan, padahal datanya masih dalam perjalanan. */
-const quotaFull = computed(() => !!quota.value && quota.value.remaining <= 0)
+/* remaining bernilai null berarti tak terbatas (anggota COMDEV), dan itu
+   kebalikan dari habis - jadi harus diperiksa sebelum perbandingan angka. */
+const quotaFull = computed(() =>
+  !!quota.value && quota.value.remaining !== null && quota.value.remaining <= 0)
 const quotaUnknown = computed(() => !quota.value)
+const quotaBebas = computed(() => !!quota.value && quota.value.max === null)
 
 const picked = computed(() => selectable.value.find(e => e.id === form.eventId))
 
@@ -138,13 +142,22 @@ async function submit() {
     >
       <div class="flex items-start justify-between gap-3">
         <div>
-          <p class="text-caption font-semibold text-[#111111]/75">Kuota Izin Terpakai</p>
+          <p class="text-caption font-semibold text-[#111111]/75">
+            {{ quotaBebas ? 'Izin Terpakai' : 'Kuota Izin Terpakai' }}
+          </p>
           <p class="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
             <span class="text-[30px] font-extrabold leading-none text-[#111111]">{{ quota.used }}</span>
-            <span class="text-body font-semibold text-[#111111]/75">/ {{ quota.max }} kali</span>
+            <span class="text-body font-semibold text-[#111111]/75">
+              {{ quotaBebas ? 'kali' : `/ ${quota.max} kali` }}
+            </span>
           </p>
           <p class="mt-1.5 text-caption font-medium text-[#111111]/75">
-            Sisa {{ quota.remaining }} kali izin pada periode ini
+            <template v-if="quotaBebas">
+              Community Development tidak terikat batas 8 kali izin
+            </template>
+            <template v-else>
+              Sisa {{ quota.remaining }} kali izin pada periode ini
+            </template>
           </p>
         </div>
 
@@ -158,10 +171,10 @@ async function submit() {
         </button>
       </div>
 
-      <!-- 8-slot indikator kuota -->
-      <div class="mt-4 grid grid-cols-8 gap-1.5" aria-hidden="true">
+      <!-- 8-slot indikator kuota; tidak ada artinya bila kuotanya tak terbatas -->
+      <div v-if="!quotaBebas" class="mt-4 grid grid-cols-8 gap-1.5" aria-hidden="true">
         <span
-          v-for="i in quota.max"
+          v-for="i in (quota.max ?? 0)"
           :key="i"
           class="h-1.5 rounded-full transition-colors duration-200"
           :class="i <= quota.used ? 'bg-[#111111]' : 'bg-[#111111]/20'"
@@ -250,7 +263,7 @@ async function submit() {
             >
               <span class="block text-caption font-semibold text-text-primary">{{ TYPE_LABEL[t] }}</span>
               <span class="mt-0.5 block text-caption text-text-muted">
-                {{ t === 'REGULER_H1' ? 'Wajib surat pengurus inti' : 'Kecelakaan, kedukaan, sakit kronis' }}
+                {{ t === 'REGULER_H1' ? 'Diajukan paling lambat H-1' : 'Kecelakaan, kedukaan, sakit kronis' }}
               </span>
             </button>
           </div>
@@ -274,8 +287,7 @@ async function submit() {
         <div>
           <label for="letter" class="mb-1.5 block text-caption font-semibold text-text-primary">
             Tautan Surat Izin
-            <span v-if="form.leaveType === 'REGULER_H1'" class="text-[#C2410C]">*</span>
-            <span v-else class="font-normal text-text-muted">(opsional)</span>
+            <span class="text-[#C2410C]">*</span>
           </label>
           <input
             id="letter"
@@ -283,11 +295,19 @@ async function submit() {
             type="url"
             placeholder="https://drive.google.com/…"
             class="ds-input"
-            :required="form.leaveType === 'REGULER_H1'"
+            required
           >
+          <p class="mt-1.5 text-[11px] text-text-muted">
+            Wajib untuk kedua jenis izin. Unggah suratnya ke Google Drive, atur aksesnya agar
+            dapat dibuka pengurus, lalu tempelkan tautannya di sini.
+          </p>
         </div>
 
-        <button type="submit" class="ds-btn-dark ds-tap w-full" :disabled="submitting || !form.eventId">
+        <button
+          type="submit"
+          class="ds-btn-dark ds-tap w-full"
+          :disabled="submitting || !form.eventId || !form.letterUrl.trim()"
+        >
           <CalendarDays :size="18" :stroke-width="2.2" />
           {{ submitting ? 'Mengirim…' : 'Kirim Pengajuan' }}
         </button>

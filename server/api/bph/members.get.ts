@@ -32,6 +32,7 @@ export default defineEventHandler(async (event) => {
     memberStatus: schema.users.memberStatus,
     role: schema.users.role,
     position: schema.users.position,
+    isComdev: schema.users.isComdev,
     isSuperAdmin: schema.users.isSuperAdmin,
     canManageOrg: schema.users.canManageOrg,
   })

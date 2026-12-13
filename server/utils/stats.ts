@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import { useDb } from '../database'
 import {
   type QuarterKey, quarterRange, classifyActivity, attendancePercentage,
-  spLevelFromAlfa, spLabel, round1, MAX_LEAVE_QUOTA,
+  spLevelFromAlfa, spLabel, round1, MAX_LEAVE_QUOTA, SP_CATEGORIES,
 } from './points'
 import { periodStartYear } from './time'
 
@@ -40,9 +40,22 @@ export interface BeswanRecap {
   studyGroup: 'REGULER' | 'KOAS_PROFESI'
   memberStatus: 'PENGURUS' | 'MAGANG'
   role: 'BESWAN' | 'BPH'
+  /**
+   * Anggota Department Community Development. Dibebaskan dari potongan poin
+   * dan dari hitungan SP saat tidak mengikuti kegiatan, serta tidak terikat
+   * kuota 8 izin (keputusan rapat pengurus, bukan Pedoman Dasar).
+   */
+  isComdev: boolean
+  position: string | null
   hadir: number
   izin: number
   alfa: number
+  /**
+   * Alfa yang ikut menghitung menuju SP: hanya kegiatan resmi (Yayasan dan
+   * Paguyuban), dan selalu sepanjang kepengurusan - bukan hanya periode yang
+   * sedang dilihat. Lihat `spLevel`.
+   */
+  alfaSp: number
   belum: number
   /** Jumlah kegiatan terlaksana se-paguyuban pada periode ini. */
   totalEvents: number
@@ -58,7 +71,15 @@ export interface BeswanRecap {
   attendancePercent: number
   status: 'HIJAU' | 'KUNING' | 'MERAH'
   leaveUsed: number
-  leaveQuota: number
+  /** Batas kuota izin; `null` berarti tak terbatas (anggota COMDEV). */
+  leaveQuota: number | null
+  /**
+   * Tingkat SP menurut Pasal 12 Ayat 2. Dihitung dari `alfaSp`, yaitu secara
+   * KUMULATIF sepanjang kepengurusan dan hanya dari kegiatan resmi. Filter
+   * triwulan di dasbor sengaja tidak mempersempitnya, karena Pasal 12
+   * menghitung "3 kali / 6 kali / 9 kali" tanpa batas periode; mempersempitnya
+   * akan membuat laporan triwulan menyebut SP lebih rendah dari yang nyata.
+   */
   spLevel: 0 | 1 | 2 | 3
   spLabel: string
 }
@@ -84,9 +105,12 @@ type RawRecap = {
   study_group: 'REGULER' | 'KOAS_PROFESI'
   member_status: 'PENGURUS' | 'MAGANG'
   role: 'BESWAN' | 'BPH'
+  is_comdev: boolean
+  position: string | null
   hadir: number
   izin: number
   alfa: number
+  alfa_sp: number
   attendance_points: string | number
   bonus_points: string | number
   leave_used: number
@@ -116,9 +140,12 @@ export async function recapBeswan(period: PeriodFilter, userId?: string): Promis
       u.study_group   AS study_group,
       u.member_status AS member_status,
       u.role          AS role,
+      u.is_comdev     AS is_comdev,
+      u.position      AS position,
       COALESCE(a.hadir, 0)::int             AS hadir,
       COALESCE(a.izin, 0)::int              AS izin,
       COALESCE(a.alfa, 0)::int              AS alfa,
+      COALESCE(s.alfa_sp, 0)::int           AS alfa_sp,
       COALESCE(a.points, 0)::numeric        AS attendance_points,
       COALESCE(b.points, 0)::numeric        AS bonus_points,
       COALESCE(l.used, 0)::int              AS leave_used
@@ -159,6 +186,32 @@ export async function recapBeswan(period: PeriodFilter, userId?: string): Promis
       GROUP BY att.user_id
     ) a ON a.user_id = u.id
     LEFT JOIN (
+      /*
+       * Alfa untuk SP (Pasal 12 Ayat 2) berdiri sendiri dari cacah alfa di
+       * atas, karena dua hal:
+       *
+       * 1. Hanya kegiatan RESMI yang dihitung. Rapat kepanitiaan/divisi
+       *    dikecualikan atas keputusan rapat pengurus - yang hadir tetap
+       *    mendapat poin Pasal 13 Ayat 2b, tetapi yang tidak hadir tidak
+       *    digiring menuju surat peringatan.
+       *
+       * 2. TIDAK difilter periode. Pasal 12 menghitung kumulatif sepanjang
+       *    kepengurusan. Kalau ikut dipersempit filter triwulan, beswan yang
+       *    sudah menumpuk 6 alfa bisa tampak bersih hanya karena dasbornya
+       *    sedang menampilkan satu triwulan.
+       */
+      SELECT att.user_id, COUNT(*) AS alfa_sp
+      FROM attendances att
+      JOIN events e ON e.id = att.event_id
+      JOIN users cu ON cu.id = att.user_id
+      WHERE att.status = 'ALFA'
+        AND e.status = 'CLOSED'
+        /* COMDEV dibebaskan: ketidakhadiran mereka tidak menggiring ke SP. */
+        AND cu.is_comdev = FALSE
+        AND e.category::text IN (${sql.join(SP_CATEGORIES.map(c => sql`${c}`), sql`, `)})
+      GROUP BY att.user_id
+    ) s ON s.user_id = u.id
+    LEFT JOIN (
       SELECT bp.user_id, SUM(bp.points) AS points
       FROM bonus_points bp
       WHERE TRUE
@@ -182,6 +235,7 @@ export async function recapBeswan(period: PeriodFilter, userId?: string): Promis
     const hadir = Number(r.hadir)
     const izin = Number(r.izin)
     const alfa = Number(r.alfa)
+    const alfaSp = Number(r.alfa_sp)
     const attendancePoints = round1(Number(r.attendance_points))
     const bonus = round1(Number(r.bonus_points))
     /*
@@ -196,7 +250,7 @@ export async function recapBeswan(period: PeriodFilter, userId?: string): Promis
      */
     const accountableEvents = hadir + izin + alfa
     const percent = attendancePercentage(hadir, izin, accountableEvents)
-    const level = spLevelFromAlfa(alfa)
+    const level = spLevelFromAlfa(alfaSp)
 
     return {
       userId: r.user_id,
@@ -205,9 +259,12 @@ export async function recapBeswan(period: PeriodFilter, userId?: string): Promis
       studyGroup: r.study_group,
       memberStatus: r.member_status,
       role: r.role,
+      isComdev: Boolean(r.is_comdev),
+      position: r.position,
       hadir,
       izin,
       alfa,
+      alfaSp,
       belum: Math.max(0, totalEvents - accountableEvents),
       totalEvents,
       accountableEvents,
@@ -217,7 +274,16 @@ export async function recapBeswan(period: PeriodFilter, userId?: string): Promis
       attendancePercent: percent,
       status: classifyActivity(percent),
       leaveUsed: Number(r.leave_used),
-      leaveQuota: MAX_LEAVE_QUOTA,
+      /*
+       * Pasal 9 Ayat 6 membatasi izin 8 kali. Batas itu tidak dikenakan pada
+       * COMDEV, karena ketidakhadiran mereka memang tidak disanksi; menagih
+       * kuota pada orang yang boleh tidak hadir tidak ada artinya.
+       * `null` berarti tak terbatas. Sengaja bukan Infinity: JSON.stringify
+       * mengubah Infinity menjadi null tanpa memberi tahu siapa pun, sehingga
+       * nilainya akan tiba di layar sebagai null juga - lebih baik null itu
+       * memang yang kita maksud sejak awal daripada hasil kecelakaan.
+       */
+      leaveQuota: Boolean(r.is_comdev) ? null : MAX_LEAVE_QUOTA,
       spLevel: level,
       spLabel: spLabel(level),
     } satisfies BeswanRecap

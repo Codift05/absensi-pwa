@@ -15,3 +15,4 @@ node_modules
 vercel-env.local.txt
 test-results/
 playwright-report/
+backup/

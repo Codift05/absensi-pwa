@@ -33,14 +33,20 @@ export default defineEventHandler(async (event) => {
   if (reason.length < 10) {
     throw createError({ statusCode: 400, statusMessage: 'Alasan izin minimal 10 karakter agar dapat diverifikasi BPH.' })
   }
-  if (leaveType === 'REGULER_H1' && !letterUrl) {
+  /*
+   * Surat izin wajib untuk SETIAP pengajuan beswan, termasuk jalur darurat.
+   * Satu-satunya perizinan yang boleh tanpa surat adalah yang diberikan
+   * pengelola langsung saat membetulkan presensi - jalur itu tidak melewati
+   * endpoint ini sama sekali, melainkan `syncLeaveForAttendance`.
+   */
+  if (!letterUrl) {
     throw createError({
       statusCode: 400,
-      statusMessage: 'Izin reguler wajib melampirkan tautan surat izin format pengurus inti.',
+      statusMessage: 'Tautan surat izin format pengurus inti wajib dilampirkan.',
     })
   }
 
-  /* --- Kuota maksimal 8 kali --- */
+  /* --- Kuota maksimal 8 kali (Pasal 9 Ayat 6) --- */
   const [{ used }] = await db
     .select({ used: sql<number>`COUNT(*)::int` })
     .from(schema.leaveRequests)
@@ -49,7 +55,19 @@ export default defineEventHandler(async (event) => {
       eq(schema.leaveRequests.approvalStatus, 'APPROVED'),
     ))
 
-  if (used >= MAX_LEAVE_QUOTA) {
+  /*
+   * COMDEV tidak terikat kuota ini. Ketidakhadiran mereka memang tidak
+   * disanksi, sehingga membatasi berapa kali mereka boleh berizin hanya akan
+   * memaksa mereka memilih alfa yang justru tidak berkonsekuensi apa-apa -
+   * dan catatan alasannya hilang dari sistem.
+   */
+  const [pemohon] = await db
+    .select({ isComdev: schema.users.isComdev })
+    .from(schema.users)
+    .where(eq(schema.users.id, session.sub))
+    .limit(1)
+
+  if (!pemohon?.isComdev && used >= MAX_LEAVE_QUOTA) {
     throw createError({
       statusCode: 409,
       statusMessage: `Kuota izin sudah habis (${used}/${MAX_LEAVE_QUOTA}). Pengajuan baru tidak dapat diproses.`,

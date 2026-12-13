@@ -168,7 +168,12 @@ export default defineEventHandler(async (event): Promise<Result> => {
     checkedInAt: schema.attendances.checkedInAt,
     isIncomplete: schema.attendances.isIncomplete,
     emergencyExempt: schema.attendances.emergencyExempt,
-  }).from(schema.attendances).where(eq(schema.attendances.eventId, id))
+    /* Menentukan apakah baris ALFA ini boleh dikenai potongan. */
+    isComdev: schema.users.isComdev,
+  })
+    .from(schema.attendances)
+    .innerJoin(schema.users, eq(schema.users.id, schema.attendances.userId))
+    .where(eq(schema.attendances.eventId, id))
 
   const startAt = eventStartAt(eventDate, startTimeFull)
 
@@ -189,8 +194,12 @@ export default defineEventHandler(async (event): Promise<Result> => {
         })
         return { id: a.id, lateMinutes, points }
       }
-      /* IZIN selalu 0; ALFA mengikuti penalti kategori yang baru. */
-      return { id: a.id, lateMinutes: 0, points: a.status === 'ALFA' ? spec.alfa : 0 }
+      /*
+       * IZIN selalu 0. ALFA mengikuti penalti kategori yang baru, KECUALI
+       * untuk anggota COMDEV yang dibebaskan dari potongan ketidakhadiran.
+       */
+      if (a.status !== 'ALFA') return { id: a.id, lateMinutes: 0, points: 0 }
+      return { id: a.id, lateMinutes: 0, points: a.isComdev ? 0 : spec.alfa }
     })
 
   /* --- Rangkai menjadi satu pernyataan atomik --- */
@@ -209,7 +218,8 @@ export default defineEventHandler(async (event): Promise<Result> => {
     parts.push(sql`
       add AS (
         INSERT INTO attendances (user_id, event_id, status, points_earned)
-        SELECT u.id, ${id}::uuid, 'ALFA', ${spec.alfa}
+        SELECT u.id, ${id}::uuid, 'ALFA',
+               CASE WHEN u.is_comdev THEN 0 ELSE ${spec.alfa} END
           FROM users u
          WHERE u.is_active = TRUE
            AND NOT EXISTS (

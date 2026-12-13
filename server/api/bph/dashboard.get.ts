@@ -84,12 +84,14 @@ export default defineEventHandler(async (event) => {
   /* --- Radar SP: beswan yang menyentuh ambang 3x / 6x / 9x Alfa --- */
   const spRadar = recap
     .filter(r => r.spLevel > 0)
-    .sort((a, b) => b.spLevel - a.spLevel || b.alfa - a.alfa)
+    .sort((a, b) => b.spLevel - a.spLevel || b.alfaSp - a.alfaSp)
     .map(r => ({
       userId: r.userId,
       noReg: r.noReg,
       fullName: r.fullName,
       alfa: r.alfa,
+      /* Angka yang benar-benar mendasari tingkat SP - lihat BeswanRecap.alfaSp. */
+      alfaSp: r.alfaSp,
       spLevel: r.spLevel,
       spLabel: r.spLabel,
       attendancePercent: r.attendancePercent,

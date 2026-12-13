@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ShieldAlert, Radar, Check } from 'lucide-vue-next'
+import { ShieldAlert, Radar, Check, ChevronRight } from 'lucide-vue-next'
 import { errMessage, fmtPercent } from '~/utils/format'
 
 useHead({ title: 'Radar Surat Peringatan · BPH PSKSE UNSRAT' })
@@ -55,7 +55,7 @@ const grouped = computed(() => {
   <UiScreen>
     <UiScreenHeader
       title="Radar Surat Peringatan"
-      subtitle="Ambang batas 3× / 6× / 9× alfa (Pasal 12 Ayat 2)"
+      subtitle="Ambang 3× / 6× / 9× alfa kegiatan resmi, dihitung sejak awal kepengurusan"
       back="/bph"
     />
 
@@ -68,6 +68,13 @@ const grouped = computed(() => {
           <span class="text-caption text-text-muted">≥ {{ g.threshold }} kali alfa · {{ g.items.length }} beswan</span>
         </div>
 
+        <!--
+          Angka di kartu sengaja memakai alfaSp, bukan alfa. Pasal 12 menghitung
+          kumulatif sejak awal kepengurusan dan hanya atas kegiatan resmi, jadi
+          kalau dasbor sedang difilter per triwulan, "alfa" yang tampil di
+          halaman lain bisa lebih kecil daripada angka yang mendasari SP ini.
+        -->
+
         <div class="ds-card divide-y divide-hairline overflow-hidden" style="border-radius:22px">
           <article
             v-for="r in g.items"
@@ -75,15 +82,26 @@ const grouped = computed(() => {
             class="p-4"
           >
             <div class="flex items-start justify-between gap-3">
-              <div class="min-w-0 flex-1">
-                <h3 class="text-body font-semibold text-text-primary truncate">{{ r.fullName }}</h3>
+              <!--
+                Hanya blok nama yang menjadi tautan, bukan seluruh kartu, supaya
+                tombol "Tandai sudah dibina" di bawahnya tetap dapat ditekan
+                tanpa ikut membuka berkas beswan.
+              -->
+              <NuxtLink
+                :to="`/bph/beswan/${r.userId}?dari=radar`"
+                class="ds-tap min-w-0 flex-1"
+              >
+                <h3 class="flex items-center gap-1 text-body font-semibold text-text-primary">
+                  <span class="truncate">{{ r.fullName }}</span>
+                  <ChevronRight :size="15" :stroke-width="2.2" class="shrink-0 text-text-muted" aria-hidden="true" />
+                </h3>
                 <p class="text-caption text-text-muted">
-                  {{ r.noReg }} · {{ r.alfa }}× alfa · keaktifan {{ fmtPercent(r.attendancePercent) }}
+                  {{ r.noReg }} · {{ r.alfaSp }}× alfa kegiatan resmi · keaktifan {{ fmtPercent(r.attendancePercent) }}
                 </p>
                 <p v-if="r.counselNote" class="mt-1.5 border-l-2 border-hairline pl-3 text-caption text-text-muted">
                   {{ r.counselNote }}
                 </p>
-              </div>
+              </NuxtLink>
               <ShieldAlert
                 :size="18"
                 :stroke-width="2"

@@ -46,6 +46,20 @@ export const users = pgTable('users', {
   position: varchar('position', { length: 120 }),
   isSuperAdmin: boolean('is_super_admin').notNull().default(false),
   canManageOrg: boolean('can_manage_org').notNull().default(false),
+  /*
+   * Anggota Department Community Development. Atas keputusan rapat pengurus,
+   * mereka tidak dikenai potongan poin dan tidak digiring menuju SP ketika
+   * tidak mengikuti kegiatan, serta tidak terikat kuota 8 izin. Yang hadir
+   * tetap memperoleh poin seperti beswan lain.
+   *
+   * Ini TIDAK bersumber dari Pedoman Dasar - di sana "community development"
+   * tidak disebut sama sekali - melainkan dari Pasal 27, yang menyerahkan hal
+   * yang belum ditetapkan kepada rapat pengurus.
+   *
+   * Disimpan sebagai kolom tersendiri, bukan ditebak dari teks `position`,
+   * supaya penamaan jabatan boleh berubah tanpa diam-diam mencabut hak ini.
+   */
+  isComdev: boolean('is_comdev').notNull().default(false),
   passwordHash: text('password_hash').notNull(),
   isActive: boolean('is_active').notNull().default(true),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -133,6 +147,14 @@ export const leaveRequests = pgTable('leave_requests', {
   reviewedBy: uuid('reviewed_by').references(() => users.id),
   reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
   reviewNote: text('review_note'),
+  /*
+   * Benar bila izin ini TIDAK diajukan beswan, melainkan langsung diberikan
+   * pengelola saat membetulkan presensi. Perizinan seperti itu memang tidak
+   * punya surat, jadi layar tidak boleh menagihnya atau menampilkannya sebagai
+   * berkas yang hilang. Sebelumnya hal ini hanya dapat ditebak dari kecocokan
+   * teks `review_note`, yang berubah begitu kalimatnya diperbaiki.
+   */
+  grantedByBph: boolean('granted_by_bph').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => ({
   userEventIdx: uniqueIndex('leave_user_event_idx').on(t.userId, t.eventId),

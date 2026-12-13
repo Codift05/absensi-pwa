@@ -156,7 +156,7 @@ const isCreator = computed(() => user.value?.noReg === '10328281')
           </p>
           <p class="ds-figure mt-1.5">
             <span class="ds-value text-h1">{{ recap.leaveUsed }}</span>
-            <span class="ds-unit">/ {{ recap.leaveQuota }}</span>
+            <span class="ds-unit">/ {{ recap.leaveQuota ?? 'bebas' }}</span>
           </p>
         </div>
 
@@ -172,6 +172,14 @@ const isCreator = computed(() => user.value?.noReg === '10328281')
             <span class="ds-unit">kali</span>
           </p>
           <p v-if="recap.spLabel" class="mt-1 text-caption font-semibold text-coral-ink">{{ recap.spLabel }}</p>
+          <!--
+            Bila cacah alfa yang tampil berbeda dari dasar SP, selisihnya harus
+            dijelaskan - kalau tidak, beswan melihat "2 kali" bersanding dengan
+            SP-1 yang ambangnya 3 kali dan menyangka sistemnya salah hitung.
+          -->
+          <p v-if="recap.alfaSp !== recap.alfa" class="mt-1 text-caption text-text-muted">
+            Dasar SP: {{ recap.alfaSp }}× alfa kegiatan resmi sejak awal kepengurusan
+          </p>
         </div>
       </div>
     </section>

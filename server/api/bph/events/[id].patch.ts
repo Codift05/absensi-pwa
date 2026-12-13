@@ -78,7 +78,13 @@ export default defineEventHandler(async (event): Promise<Result> => {
     : readRows<{ count: number }>(await db.execute(sql`
       WITH ins AS (
         INSERT INTO attendances (user_id, event_id, status, points_earned)
-        SELECT u.id, ${id}::uuid, 'ALFA', ${ev.alfaPenalty}
+        /*
+         * Anggota COMDEV tetap dicatat ALFA supaya kehadirannya terbaca apa
+         * adanya di laporan, tetapi tanpa potongan poin: keputusan rapat
+         * pengurus membebaskan mereka dari sanksi ketidakhadiran.
+         */
+        SELECT u.id, ${id}::uuid, 'ALFA',
+               CASE WHEN u.is_comdev THEN 0 ELSE ${ev.alfaPenalty} END
         FROM users u
         WHERE u.is_active = TRUE
           AND NOT EXISTS (
