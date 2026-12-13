@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { useDb, schema } from '~~/server/database'
 import { requireBph } from '~~/server/utils/auth'
-import { calcAttendancePoints } from '~~/server/utils/points'
+import { alfaPointsFor, calcAttendancePoints } from '~~/server/utils/points'
 import { syncLeaveForAttendance } from '~~/server/utils/leaves'
 import { eventStartAt, formatClock } from '~~/server/utils/time'
 
@@ -54,7 +54,11 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const [beswan] = await db.select({ id: schema.users.id, name: schema.users.fullName })
+  const [beswan] = await db.select({
+    id: schema.users.id,
+    name: schema.users.fullName,
+    isComdev: schema.users.isComdev,
+  })
     .from(schema.users).where(eq(schema.users.id, userId)).limit(1)
   if (!beswan) throw createError({ statusCode: 404, statusMessage: 'Beswan tidak ditemukan.' })
 
@@ -92,7 +96,7 @@ export default defineEventHandler(async (event) => {
       emergencyExempt: body?.emergencyExempt,
     }).points
   } else if (status === 'ALFA') {
-    points = ev.alfaPenalty
+    points = alfaPointsFor({ isComdev: beswan.isComdev, alfaPenalty: ev.alfaPenalty })
   }
 
   const now = new Date()

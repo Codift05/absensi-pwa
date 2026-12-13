@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { useDb, schema } from '~~/server/database'
 import { requireBph } from '~~/server/utils/auth'
-import { calcAttendancePoints } from '~~/server/utils/points'
+import { alfaPointsFor, calcAttendancePoints } from '~~/server/utils/points'
 import { syncLeaveForAttendance } from '~~/server/utils/leaves'
 
 /* ===========================================================================
@@ -28,9 +28,11 @@ export default defineEventHandler(async (event) => {
     att: schema.attendances,
     basePoints: schema.events.basePoints,
     alfaPenalty: schema.events.alfaPenalty,
+    isComdev: schema.users.isComdev,
   })
     .from(schema.attendances)
     .innerJoin(schema.events, eq(schema.events.id, schema.attendances.eventId))
+    .innerJoin(schema.users, eq(schema.users.id, schema.attendances.userId))
     .where(eq(schema.attendances.id, id))
     .limit(1)
 
@@ -52,7 +54,7 @@ export default defineEventHandler(async (event) => {
   } else if (status === 'IZIN') {
     points = 0
   } else {
-    points = row.alfaPenalty
+    points = alfaPointsFor({ isComdev: row.isComdev, alfaPenalty: row.alfaPenalty })
   }
 
   const [updated] = await db.update(schema.attendances).set({

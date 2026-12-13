@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   CATEGORY_MATRIX,
   MAX_LEAVE_QUOTA,
+  alfaPointsFor,
   applyCompletionRule,
   attendancePercentage,
   calcAttendancePoints,
@@ -91,6 +92,20 @@ describe('calcLatenessPoints', () => {
       points: 2.5,
       lateMinutes: 60,
     })
+  })
+
+  it('membebaskan Community Development dari potongan ketidakhadiran', () => {
+    /*
+     * Aturan ini pernah tercecer: jalur penutupan dan penyuntingan kegiatan
+     * sudah membebaskan comdev, tetapi koreksi presensi manual belum, sehingga
+     * satu koreksi mengembalikan potongan yang sudah dihapus.
+     */
+    expect(alfaPointsFor({ isComdev: true, alfaPenalty: -15 })).toBe(0)
+    expect(alfaPointsFor({ isComdev: true, alfaPenalty: -10 })).toBe(0)
+    expect(alfaPointsFor({ isComdev: false, alfaPenalty: -15 })).toBe(-15)
+    expect(alfaPointsFor({ isComdev: false, alfaPenalty: -10 })).toBe(-10)
+    /* Kegiatan opsional tidak berpotongan bagi siapa pun. */
+    expect(alfaPointsFor({ isComdev: false, alfaPenalty: 0 })).toBe(0)
   })
 
   it('memberi 1 poin mutlak jika terlambat lebih dari 60 menit', () => {

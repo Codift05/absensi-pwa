@@ -366,7 +366,14 @@ async function simpan() {
           <p class="text-caption font-semibold text-text-primary">{{ target.title }}</p>
           <p class="text-[11px] text-text-muted">
             {{ target.dateLabel }} · mulai {{ target.startTime }} WITA ·
-            poin penuh +{{ target.basePoints }} · alfa {{ target.alfaPenalty }}
+            poin penuh +{{ target.basePoints }} ·
+            <!--
+              Potongan alfa tidak pernah dikenakan kepada anggota Community
+              Development, jadi menuliskan angkanya di sini hanya menjanjikan
+              hukuman yang tidak akan terjadi.
+            -->
+            <template v-if="data?.profile.isComdev">alfa 0 (Community Development)</template>
+            <template v-else>alfa {{ target.alfaPenalty }}</template>
           </p>
         </div>
 

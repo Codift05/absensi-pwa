@@ -123,6 +123,23 @@ export function applyCompletionRule(
   return round1(pointsByArrival / 2)
 }
 
+/**
+ * Potongan ketidakhadiran untuk satu beswan pada satu kegiatan.
+ *
+ * Pasal 13 Ayat 1 dan Ayat 2e menetapkan potongan bagi yang tidak hadir, namun
+ * anggota Community Development dibebaskan: mereka memperoleh poin bila ikut
+ * dan tidak dikenakan potongan bila tidak. Aturan itu sebelumnya ditulis ulang
+ * di setiap tempat yang mencatat ALFA, dan satu di antaranya terlewat sehingga
+ * koreksi presensi manual mengembalikan potongan yang sudah dihapus di tempat
+ * lain. Di sini ia punya satu rumah.
+ *
+ * Jalur yang menulis ALFA secara massal lewat SQL tidak dapat memanggil fungsi
+ * ini dan memakai `CASE WHEN u.is_comdev` yang setara.
+ */
+export function alfaPointsFor(opts: { isComdev: boolean; alfaPenalty: number }): number {
+  return opts.isComdev ? 0 : opts.alfaPenalty
+}
+
 /** Kalkulasi penuh satu baris presensi HADIR. */
 export function calcAttendancePoints(opts: {
   basePoints: number

@@ -1,7 +1,7 @@
 import { eq, sql } from 'drizzle-orm'
 import { useDb, schema } from '~~/server/database'
 import { requireBph } from '~~/server/utils/auth'
-import { CATEGORY_MATRIX, calcAttendancePoints, type EventCategory } from '~~/server/utils/points'
+import { CATEGORY_MATRIX, alfaPointsFor, calcAttendancePoints, type EventCategory } from '~~/server/utils/points'
 import { DEFAULT_RADIUS_METERS, isOnlineCategory, isValidCoords, normalizeRadius } from '~~/server/utils/geo'
 import { eventStartAt } from '~~/server/utils/time'
 import { readRows } from '~~/server/utils/stats'
@@ -199,7 +199,7 @@ export default defineEventHandler(async (event): Promise<Result> => {
        * untuk anggota COMDEV yang dibebaskan dari potongan ketidakhadiran.
        */
       if (a.status !== 'ALFA') return { id: a.id, lateMinutes: 0, points: 0 }
-      return { id: a.id, lateMinutes: 0, points: a.isComdev ? 0 : spec.alfa }
+      return { id: a.id, lateMinutes: 0, points: alfaPointsFor({ isComdev: a.isComdev, alfaPenalty: spec.alfa }) }
     })
 
   /* --- Rangkai menjadi satu pernyataan atomik --- */
