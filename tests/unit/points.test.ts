@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   CATEGORY_MATRIX,
   MAX_LEAVE_QUOTA,
+  POINT_TIERS,
   alfaPointsFor,
   applyCompletionRule,
+  arrivalPointsForTier,
+  isPointTier,
   attendancePercentage,
   calcAttendancePoints,
   calcLatenessPoints,
@@ -139,6 +142,58 @@ describe('applyCompletionRule & calcAttendancePoints', () => {
     expect(res.lateness.tier).toBe('TERLAMBAT_50')
     expect(res.lateness.points).toBe(7.5)
     expect(res.points).toBe(3.8)
+  })
+})
+
+describe('arrivalPointsForTier - penetapan poin manual oleh BPH', () => {
+  it('mengikuti jam kedatangan bila tingkatnya AUTO atau kosong', () => {
+    /* Tanpa penetapan, hasilnya harus sama persis dengan Pasal 13 Ayat 3. */
+    for (const tier of ['AUTO', null, undefined] as const) {
+      expect(arrivalPointsForTier({ tier, basePoints: 20, lateMinutes: 0 }).points).toBe(20)
+      expect(arrivalPointsForTier({ tier, basePoints: 20, lateMinutes: 45 }).points).toBe(10)
+      expect(arrivalPointsForTier({ tier, basePoints: 20, lateMinutes: 75 }).points).toBe(1)
+    }
+  })
+
+  it('menetapkan besaran Ayat 3 tanpa memedulikan jam kedatangan', () => {
+    /* Inilah inti permintaannya: BPH memilih poinnya, bukan mengakalinya
+       lewat jam datang. Jam 13.00 tepat waktu pun bisa diberi 1 poin. */
+    expect(arrivalPointsForTier({ tier: 'PENUH', basePoints: 20, lateMinutes: 90 }).points).toBe(20)
+    expect(arrivalPointsForTier({ tier: 'SETENGAH', basePoints: 20, lateMinutes: 0 }).points).toBe(10)
+    expect(arrivalPointsForTier({ tier: 'SATU', basePoints: 20, lateMinutes: 0 }).points).toBe(1)
+  })
+
+  it('menangani bobot ganjil dengan pembulatan satu desimal', () => {
+    /* Rapat Online bernilai 5, setengahnya 2,5 - bukan 3 maupun 2. */
+    expect(arrivalPointsForTier({ tier: 'SETENGAH', basePoints: 5, lateMinutes: 0 }).points).toBe(2.5)
+    expect(arrivalPointsForTier({ tier: 'SETENGAH', basePoints: 25, lateMinutes: 0 }).points).toBe(12.5)
+  })
+
+  it('tetap melaporkan menit keterlambatan yang sebenarnya', () => {
+    /* Poin boleh ditetapkan, catatan kedatangan tidak boleh ikut dikarang. */
+    expect(arrivalPointsForTier({ tier: 'PENUH', basePoints: 20, lateMinutes: 90 }).lateMinutes).toBe(90)
+  })
+
+  it('menolak nilai di luar daftar Pasal 13 Ayat 3', () => {
+    expect(POINT_TIERS.map(t => t.code)).toEqual(['AUTO', 'PENUH', 'SETENGAH', 'SATU'])
+    expect(isPointTier('SETENGAH')).toBe(true)
+    for (const jahat of ['SEPEREMPAT', 'penuh', '', '20', null, undefined, 7]) {
+      expect(isPointTier(jahat)).toBe(false)
+    }
+  })
+
+  it('tetap memotong setengah bila tidak tuntas, di atas tingkat yang dipilih', () => {
+    /* Ayat 4 berlaku atas "nilai poin berdasarkan jam kedatangan", jadi ia
+       menumpuk di atas penetapan Ayat 3, bukan menggantikannya. */
+    expect(calcAttendancePoints({ basePoints: 20, lateMinutes: 0, tier: 'SETENGAH', isIncomplete: true }).points).toBe(5)
+    expect(calcAttendancePoints({ basePoints: 20, lateMinutes: 0, tier: 'SATU', isIncomplete: true }).points).toBe(0.5)
+    expect(calcAttendancePoints({ basePoints: 20, lateMinutes: 0, tier: 'PENUH', isIncomplete: true }).points).toBe(10)
+  })
+
+  it('mengembalikan poin penuh bila ada bukti darurat, walau tingkatnya ditetapkan', () => {
+    expect(calcAttendancePoints({
+      basePoints: 20, lateMinutes: 0, tier: 'SETENGAH', isIncomplete: true, emergencyExempt: true,
+    }).points).toBe(10)
   })
 })
 

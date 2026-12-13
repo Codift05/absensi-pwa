@@ -116,6 +116,12 @@ export const attendances = pgTable('attendances', {
   isIncomplete: boolean('is_incomplete').notNull().default(false),
   emergencyExempt: boolean('emergency_exempt').notNull().default(false),
   pointsEarned: numeric('points_earned', { precision: 5, scale: 1 }).notNull().default('0'),
+  /* Tingkat poin Pasal 13 Ayat 3 yang ditetapkan BPH secara manual
+     (PENUH / SETENGAH / SATU). NULL berarti poin mengikuti jam kedatangan,
+     dan itulah keadaan setiap baris yang lahir dari pemindaian QR maupun PIN.
+     Kolom ini harus ikut dibaca setiap kali poin dihitung ulang, kalau tidak
+     penetapan BPH akan terhapus diam-diam saat kegiatannya disunting. */
+  pointsTier: varchar('points_tier', { length: 10 }),
   method: varchar('method', { length: 12 }),
   note: text('note'),
   /* Jejak koreksi manual oleh BPH. Catatan ini penting karena perubahan

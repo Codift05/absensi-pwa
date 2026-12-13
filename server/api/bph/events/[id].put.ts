@@ -1,7 +1,7 @@
 import { eq, sql } from 'drizzle-orm'
 import { useDb, schema } from '~~/server/database'
 import { requireBph } from '~~/server/utils/auth'
-import { CATEGORY_MATRIX, alfaPointsFor, calcAttendancePoints, type EventCategory } from '~~/server/utils/points'
+import { CATEGORY_MATRIX, alfaPointsFor, calcAttendancePoints, isPointTier, type EventCategory } from '~~/server/utils/points'
 import { DEFAULT_RADIUS_METERS, isOnlineCategory, isValidCoords, normalizeRadius } from '~~/server/utils/geo'
 import { eventStartAt } from '~~/server/utils/time'
 import { readRows } from '~~/server/utils/stats'
@@ -168,6 +168,9 @@ export default defineEventHandler(async (event): Promise<Result> => {
     checkedInAt: schema.attendances.checkedInAt,
     isIncomplete: schema.attendances.isIncomplete,
     emergencyExempt: schema.attendances.emergencyExempt,
+    /* Penetapan poin manual BPH ikut terbawa, supaya menyunting kategori atau
+       jam mulai kegiatan tidak membatalkan keputusan yang sudah diambil. */
+    pointsTier: schema.attendances.pointsTier,
     /* Menentukan apakah baris ALFA ini boleh dikenai potongan. */
     isComdev: schema.users.isComdev,
   })
@@ -191,6 +194,7 @@ export default defineEventHandler(async (event): Promise<Result> => {
           lateMinutes,
           isIncomplete: a.isIncomplete,
           emergencyExempt: a.emergencyExempt,
+          tier: isPointTier(a.pointsTier) ? a.pointsTier : null,
         })
         return { id: a.id, lateMinutes, points }
       }

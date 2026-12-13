@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { useDb, schema } from '~~/server/database'
 import { requireBph } from '~~/server/utils/auth'
-import { alfaPointsFor, calcAttendancePoints } from '~~/server/utils/points'
+import { alfaPointsFor, calcAttendancePoints, isPointTier, type PointTier } from '~~/server/utils/points'
 import { syncLeaveForAttendance } from '~~/server/utils/leaves'
 import { eventStartAt, formatClock } from '~~/server/utils/time'
 
@@ -14,6 +14,10 @@ import { eventStartAt, formatClock } from '~~/server/utils/time'
        sebenarnya; poin dihitung ulang memakai aturan keterlambatan Pasal 13.
 
      "Saya sudah izin tapi tercatat alfa." -> status IZIN, bernilai 0 poin.
+
+   Untuk kejadian yang jam datangnya tidak lagi mewakili keadaan sebenarnya,
+   BPH boleh menetapkan sendiri tingkat poin Ayat 3 (penuh / setengah / satu),
+   namun hanya ketiga besaran itu: lihat `PointTier` di server/utils/points.
 
    Baris presensi dibuat bila belum ada, sehingga kegiatan yang terlewat
    (misalnya beswan baru bergabung) tetap bisa dibetulkan.
@@ -29,6 +33,12 @@ interface Body {
   arrivedAt?: string
   isIncomplete?: boolean
   emergencyExempt?: boolean
+  /**
+   * Tingkat poin Pasal 13 Ayat 3 yang ditetapkan BPH: PENUH, SETENGAH, SATU,
+   * atau AUTO untuk mengikuti jam datang. Hanya keempat nilai ini yang
+   * diterima; angka poin bebas sengaja tidak pernah dibaca dari klien.
+   */
+  pointsTier?: string
   /** Alasan koreksi. Wajib, tersimpan sebagai jejak. */
   reason?: string
 }
@@ -53,6 +63,18 @@ export default defineEventHandler(async (event) => {
       statusMessage: 'Alasan koreksi wajib diisi minimal 5 karakter agar dapat ditelusuri.',
     })
   }
+
+  /* Tingkat poin ditolak mentah-mentah bila di luar daftar Pasal 13 Ayat 3,
+     bukan diam-diam dijadikan AUTO: permintaan yang tidak dikenali lebih baik
+     gagal terang-terangan daripada tersimpan sebagai angka yang lain. */
+  const tierDiminta = body?.pointsTier
+  if (tierDiminta !== undefined && tierDiminta !== null && tierDiminta !== '' && !isPointTier(tierDiminta)) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Tingkat poin tidak dikenali. Pilih poin penuh, setengah, satu poin, atau ikut jam datang.',
+    })
+  }
+  const tier: PointTier = isPointTier(tierDiminta) ? tierDiminta : 'AUTO'
 
   const [beswan] = await db.select({
     id: schema.users.id,
@@ -94,6 +116,7 @@ export default defineEventHandler(async (event) => {
       lateMinutes,
       isIncomplete: body?.isIncomplete,
       emergencyExempt: body?.emergencyExempt,
+      tier,
     }).points
   } else if (status === 'ALFA') {
     points = alfaPointsFor({ isComdev: beswan.isComdev, alfaPenalty: ev.alfaPenalty })
@@ -109,6 +132,9 @@ export default defineEventHandler(async (event) => {
     isIncomplete: status === 'HADIR' ? !!body?.isIncomplete : false,
     emergencyExempt: status === 'HADIR' ? !!body?.emergencyExempt : false,
     pointsEarned: String(points),
+    /* AUTO disimpan sebagai NULL supaya baris yang poinnya memang mengikuti
+       jam kedatangan tidak terbaca seolah-olah pernah ditetapkan tangan. */
+    pointsTier: status === 'HADIR' && tier !== 'AUTO' ? tier : null,
     method: 'KOREKSI',
     note: reason,
     correctedBy: session.sub,
@@ -126,6 +152,7 @@ export default defineEventHandler(async (event) => {
         isIncomplete: values.isIncomplete,
         emergencyExempt: values.emergencyExempt,
         pointsEarned: values.pointsEarned,
+        pointsTier: values.pointsTier,
         method: values.method,
         note: values.note,
         correctedBy: values.correctedBy,
@@ -150,6 +177,7 @@ export default defineEventHandler(async (event) => {
     event: ev.title,
     status,
     points,
+    tier,
     lateMinutes,
     clock: formatClock(checkedInAt),
   }

@@ -109,6 +109,89 @@ export function calcLatenessPoints(basePoints: number, lateMinutes: number): Lat
   return { tier: 'LEWAT_1_JAM', label: `Terlambat ${late} menit (> 1 jam)`, points: 1, lateMinutes: late }
 }
 
+/* ---------------------------------------------------------------------------
+   4.2b Penetapan tingkat poin secara manual oleh BPH (Pasal 13 Ayat 3)
+   --------------------------------------------------------------------------- */
+
+/**
+ * Tingkat poin kedatangan yang boleh dipilih BPH saat membetulkan presensi.
+ *
+ * Ayat 3 hanya mengenal tiga besaran, dan daftar ini sengaja dibatasi persis
+ * pada ketiganya. BPH tidak dapat mengetikkan angka bebas: bila poin boleh
+ * diisi sesuka hati, koreksi berhenti menjadi penerapan Pedoman dan berubah
+ * menjadi kebijaksanaan perorangan yang tidak dapat dibantah oleh beswan.
+ *
+ * `AUTO` berarti biarkan jam kedatangan yang menentukan, seperti perilaku
+ * sebelum penetapan manual ada. Itu tetap menjadi bawaan, karena jam yang
+ * tercatat adalah bukti, sedangkan penetapan manual adalah penilaian.
+ */
+export type PointTier = 'AUTO' | 'PENUH' | 'SETENGAH' | 'SATU'
+
+export interface PointTierSpec {
+  code: PointTier
+  label: string
+  /** Rujukan pasal, ditampilkan apa adanya kepada BPH. */
+  pasal: string
+  hint: string
+}
+
+export const POINT_TIERS: PointTierSpec[] = [
+  {
+    code: 'AUTO',
+    label: 'Ikut jam datang',
+    pasal: 'Bawaan',
+    hint: 'Dihitung dari jam di atas.',
+  },
+  {
+    code: 'PENUH',
+    label: 'Poin penuh',
+    pasal: 'Ayat 3 huruf a',
+    hint: 'Datang dalam 30 menit pertama.',
+  },
+  {
+    code: 'SETENGAH',
+    label: 'Setengah poin',
+    pasal: 'Ayat 3 huruf b',
+    hint: 'Datang pada menit ke-31 sampai 60.',
+  },
+  {
+    code: 'SATU',
+    label: 'Satu poin',
+    pasal: 'Ayat 3 huruf c',
+    hint: 'Datang lewat dari satu jam.',
+  },
+]
+
+export function isPointTier(v: unknown): v is PointTier {
+  return typeof v === 'string' && POINT_TIERS.some(t => t.code === v)
+}
+
+/**
+ * Poin kedatangan menurut tingkat yang dipilih.
+ *
+ * Menit keterlambatan tetap dilaporkan apa adanya walau tingkatnya ditetapkan
+ * manual, sebab jam kedatangan adalah catatan peristiwa dan tidak boleh ikut
+ * berubah hanya karena poinnya disesuaikan.
+ */
+export function arrivalPointsForTier(opts: {
+  tier?: PointTier | null
+  basePoints: number
+  lateMinutes: number
+}): LatenessResult {
+  const late = Math.max(0, Math.round(opts.lateMinutes))
+
+  switch (opts.tier) {
+    case 'PENUH':
+      return { tier: 'TEPAT_WAKTU', label: 'Poin penuh (ditetapkan BPH)', points: round1(opts.basePoints), lateMinutes: late }
+    case 'SETENGAH':
+      return { tier: 'TERLAMBAT_50', label: 'Setengah poin (ditetapkan BPH)', points: round1(opts.basePoints / 2), lateMinutes: late }
+    case 'SATU':
+      return { tier: 'LEWAT_1_JAM', label: 'Satu poin (ditetapkan BPH)', points: 1, lateMinutes: late }
+    default:
+      return calcLatenessPoints(opts.basePoints, late)
+  }
+}
+
 /**
  * Pasal 13 Ayat 4 - Tidak mengikuti kegiatan hingga tuntas.
  * Poin dipotong menjadi 50% dari nilai berdasarkan jam kedatangan.
@@ -146,8 +229,14 @@ export function calcAttendancePoints(opts: {
   lateMinutes: number
   isIncomplete?: boolean
   emergencyExempt?: boolean
+  /** Tingkat poin yang ditetapkan BPH; kosong berarti ikut jam kedatangan. */
+  tier?: PointTier | null
 }): { points: number; lateness: LatenessResult } {
-  const lateness = calcLatenessPoints(opts.basePoints, opts.lateMinutes)
+  const lateness = arrivalPointsForTier({
+    tier: opts.tier,
+    basePoints: opts.basePoints,
+    lateMinutes: opts.lateMinutes,
+  })
   const points = applyCompletionRule(lateness.points, !!opts.isIncomplete, !!opts.emergencyExempt)
   return { points, lateness }
 }

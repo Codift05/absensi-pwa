@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { useDb, schema } from '~~/server/database'
 import { requireBph } from '~~/server/utils/auth'
-import { alfaPointsFor, calcAttendancePoints } from '~~/server/utils/points'
+import { alfaPointsFor, calcAttendancePoints, isPointTier } from '~~/server/utils/points'
 import { syncLeaveForAttendance } from '~~/server/utils/leaves'
 
 /* ===========================================================================
@@ -9,6 +9,11 @@ import { syncLeaveForAttendance } from '~~/server/utils/leaves'
    - is_incomplete    : meninggalkan kegiatan sebelum tuntas → poin 50%
    - emergency_exempt : bukti darurat terverifikasi ≤ 1×24 jam → poin kembali 100%
    - status           : koreksi manual HADIR / IZIN / ALFA
+
+   Tingkat poin Ayat 3 yang sudah ditetapkan BPH lewat lembar koreksi ikut
+   dibaca di sini. Tanpa itu, sekadar mencentang "tidak tuntas" dari layar
+   lain akan mengembalikan poin ke hitungan jam datang dan menghapus
+   penetapan yang tadi dilakukan.
    =========================================================================== */
 
 interface Body {
@@ -50,6 +55,7 @@ export default defineEventHandler(async (event) => {
       lateMinutes: att.lateMinutes,
       isIncomplete,
       emergencyExempt,
+      tier: isPointTier(att.pointsTier) ? att.pointsTier : null,
     }).points
   } else if (status === 'IZIN') {
     points = 0

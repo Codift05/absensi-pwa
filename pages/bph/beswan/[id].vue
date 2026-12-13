@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { AlertTriangle, PencilLine, CheckCircle2, ShieldCheck, Users, ChevronRight, FileText, ExternalLink, UserRound, Sprout } from 'lucide-vue-next'
 import { errMessage, fmtPoints, fmtPercent } from '~/utils/format'
+import { POINT_TIERS, arrivalPointsForTier, applyCompletionRule, type PointTier } from '~~/server/utils/points'
 
 const route = useRoute()
 const toast = useToast()
@@ -79,6 +80,7 @@ const target = ref<Baris | null>(null)
 const form = reactive({
   status: 'HADIR' as 'HADIR' | 'IZIN' | 'ALFA',
   arrivedAt: '',
+  pointsTier: 'AUTO' as PointTier,
   isIncomplete: false,
   emergencyExempt: false,
   reason: '',
@@ -88,11 +90,69 @@ function buka(b: Baris) {
   target.value = b
   form.status = (b.status ?? 'HADIR') as typeof form.status
   form.arrivedAt = b.status === 'HADIR' && b.clock !== '-' ? b.clock : b.startTime
+  form.pointsTier = b.pointsTier ?? 'AUTO'
   form.isIncomplete = b.isIncomplete
   form.emergencyExempt = b.emergencyExempt
   form.reason = ''
   sheet.value = true
 }
+
+/* ----------------------------------------------- Pratinjau poin
+
+   Angka yang akan tersimpan dihitung ulang di layar memakai fungsi yang sama
+   persis dengan yang dipakai peladen. BPH yang sedang menurunkan poin seorang
+   beswan berhak melihat akibatnya sebelum menekan simpan, bukan sesudahnya.
+   Peladen tetap menghitung sendiri dan tidak pernah mempercayai angka ini. */
+
+function keMenit(hhmm: string): number | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim())
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null
+}
+
+const menitTelat = computed(() => {
+  if (!target.value) return 0
+  const datang = keMenit(form.arrivedAt)
+  const mulai = keMenit(target.value.startTime)
+  if (datang === null || mulai === null) return 0
+  return Math.max(0, datang - mulai)
+})
+
+/** Poin satu tingkat sebelum aturan ketuntasan Ayat 4 diterapkan. */
+function poinTingkat(code: PointTier): number {
+  if (!target.value) return 0
+  return arrivalPointsForTier({
+    tier: code === 'AUTO' ? null : code,
+    basePoints: target.value.basePoints,
+    lateMinutes: menitTelat.value,
+  }).points
+}
+
+const poinAkhir = computed(() => {
+  if (!target.value) return 0
+  if (form.status === 'IZIN') return 0
+  /* Anggota Community Development tidak dikenai potongan ketidakhadiran. */
+  if (form.status === 'ALFA') return data.value?.profile.isComdev ? 0 : target.value.alfaPenalty
+  return applyCompletionRule(poinTingkat(form.pointsTier), form.isIncomplete, form.emergencyExempt)
+})
+
+const dasarPoin = computed(() => {
+  if (form.status === 'IZIN') return 'Izin resmi bernilai 0 poin (Pasal 13 Ayat 2 huruf d).'
+  if (form.status === 'ALFA') {
+    return data.value?.profile.isComdev
+      ? 'Anggota Community Development dibebaskan dari potongan alfa.'
+      : 'Potongan ketidakhadiran menurut Pasal 13 Ayat 1.'
+  }
+  const bagian: string[] = []
+  bagian.push(form.pointsTier === 'AUTO'
+    ? (menitTelat.value > 0 ? `terlambat ${menitTelat.value} menit` : 'tepat waktu')
+    : 'tingkat poin ditetapkan BPH')
+  if (form.isIncomplete) {
+    bagian.push(form.emergencyExempt
+      ? 'tidak tuntas namun ada bukti darurat, poin kembali penuh (Ayat 4)'
+      : 'tidak mengikuti sampai tuntas, dipotong setengah (Ayat 4)')
+  }
+  return `${bagian.join(' · ')}.`
+})
 
 async function simpan() {
   if (saving.value || !target.value) return
@@ -397,15 +457,50 @@ async function simpan() {
               Jam datang sebenarnya
             </label>
             <input id="jam" v-model="form.arrivedAt" type="time" class="ds-input">
-            <p class="mt-1 text-[11px] text-text-muted">
-              Dipakai menghitung keterlambatan menurut Pasal 13: sampai 30 menit poin penuh,
-              menit ke-31 sampai 60 setengah poin, lebih dari satu jam menjadi 1 poin.
+            <p class="mt-1 text-[11px] leading-snug text-text-muted">
+              Tercatat sebagai bukti. Poinnya diatur di bawah.
             </p>
           </div>
 
+          <div>
+            <span class="mb-1.5 block text-caption font-semibold text-text-primary">
+              Poin keaktifan (Pasal 13 Ayat 3)
+            </span>
+            <!--
+              Daftarnya sengaja hanya berisi tiga besaran yang dikenal Pedoman
+              ditambah pilihan ikut jam datang. Kolom angka bebas akan membuat
+              poin menjadi kebijaksanaan perorangan, bukan penerapan aturan.
+            -->
+            <div class="space-y-1.5">
+              <button
+                v-for="t in POINT_TIERS"
+                :key="t.code"
+                type="button"
+                class="ds-tap flex w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-left"
+                :class="form.pointsTier === t.code ? 'bg-ink text-white' : 'bg-canvas text-text-primary'"
+                :aria-pressed="form.pointsTier === t.code"
+                @click="form.pointsTier = t.code"
+              >
+                <span class="min-w-0 flex-1">
+                  <span class="block text-caption font-semibold">{{ t.label }}</span>
+                  <span
+                    class="block text-[11px] leading-snug"
+                    :class="form.pointsTier === t.code ? 'text-white/70' : 'text-text-muted'"
+                  >{{ t.pasal }} · {{ t.hint }}</span>
+                </span>
+                <span class="shrink-0 text-body font-semibold tabular-nums">
+                  +{{ fmtPoints(poinTingkat(t.code)) }}
+                </span>
+              </button>
+            </div>
+          </div>
+
           <label class="flex items-center justify-between gap-3 rounded-2xl bg-canvas px-4 py-3">
-            <span class="text-caption font-semibold text-text-primary">Tidak mengikuti sampai tuntas</span>
-            <input v-model="form.isIncomplete" type="checkbox" class="h-5 w-5 accent-[#047857]">
+            <span class="min-w-0">
+              <span class="block text-caption font-semibold text-text-primary">Tidak mengikuti sampai tuntas</span>
+              <span class="block text-[11px] text-text-muted">Ayat 4: poin di atas dipotong setengah</span>
+            </span>
+            <input v-model="form.isIncomplete" type="checkbox" class="h-5 w-5 shrink-0 accent-[#047857]">
           </label>
 
           <label v-if="form.isIncomplete" class="flex items-center justify-between gap-3 rounded-2xl bg-canvas px-4 py-3">
@@ -413,9 +508,20 @@ async function simpan() {
               <span class="block text-caption font-semibold text-text-primary">Ada bukti darurat terverifikasi</span>
               <span class="block text-[11px] text-text-muted">Poin dikembalikan penuh</span>
             </span>
-            <input v-model="form.emergencyExempt" type="checkbox" class="h-5 w-5 accent-[#047857]">
+            <input v-model="form.emergencyExempt" type="checkbox" class="h-5 w-5 shrink-0 accent-[#047857]">
           </label>
         </template>
+
+        <!-- Akibat koreksi ditampilkan sebelum disimpan, bukan sesudahnya. -->
+        <div class="flex items-center justify-between gap-3 rounded-2xl bg-tint px-4 py-3">
+          <span class="min-w-0">
+            <span class="block text-caption font-semibold text-emerald-deep">Poin yang akan tersimpan</span>
+            <span class="block text-[11px] leading-snug text-emerald-deep/80">{{ dasarPoin }}</span>
+          </span>
+          <span class="shrink-0 text-h1 font-bold tabular-nums text-emerald-deep">
+            {{ poinAkhir > 0 ? '+' : '' }}{{ fmtPoints(poinAkhir) }}
+          </span>
+        </div>
 
         <div>
           <label for="alasan" class="mb-1.5 block text-caption font-semibold text-text-primary">
