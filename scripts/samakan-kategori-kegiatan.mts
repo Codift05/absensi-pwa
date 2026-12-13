@@ -1,7 +1,16 @@
 import postgres from 'postgres'
 import { CATEGORY_MATRIX, calcAttendancePoints, type EventCategory } from '../server/utils/points'
 
-const sql = postgres(process.env.UJI_URL!)
+/*
+ * Sasaran ditentukan lewat TARGET_URL supaya skrip ini dapat dijalankan pada
+ * salinan uji maupun produksi tanpa menyunting berkasnya. DRY_RUN=1 menjalankan
+ * seluruh perhitungan tanpa satu pun penulisan, sehingga dampaknya dapat
+ * dibaca lebih dulu.
+ */
+const sql = postgres(process.env.TARGET_URL ?? process.env.UJI_URL!)
+const KERING = process.env.DRY_RUN === '1'
+
+if (KERING) console.log('*** MODE KERING: tidak ada satu pun perubahan ditulis ***\n')
 
 /** Kategori yang dibetulkan, beserta alasannya. */
 const PERBAIKAN: Array<{ tanggal: string; dari: EventCategory; ke: EventCategory; alasan: string }> = [
@@ -42,11 +51,11 @@ for (const p of PERBAIKAN) {
       isIncomplete: !!r.is_incomplete,
     }).points
     if (Number(r.points_earned) !== poin) {
-      await sql`UPDATE attendances SET points_earned = ${poin} WHERE id = ${r.id}`
+      if (!KERING) await sql`UPDATE attendances SET points_earned = ${poin} WHERE id = ${r.id}`
       ubah++
     }
   }
-  await sql`UPDATE events SET category = ${p.ke} WHERE id = ${ev.id}`
+  if (!KERING) await sql`UPDATE events SET category = ${p.ke} WHERE id = ${ev.id}`
   console.log(`\n${p.tanggal} "${ev.title.slice(0, 40)}"`)
   console.log(`   ${p.dari} -> ${p.ke}   (${ubah} dari ${rows.length} baris presensi dihitung ulang)`)
   console.log(`   alasan: ${p.alasan}`)
@@ -62,7 +71,10 @@ for (const p of PERBAIKAN) {
     const poin = r.status === 'IZIN' ? spec.izin
       : r.status === 'ALFA' ? spec.alfa
       : calcAttendancePoints({ basePoints: spec.base, lateMinutes: Number(r.late_minutes ?? 0), isIncomplete: !!r.is_incomplete }).points
-    if (Number(r.points_earned) !== poin) { await sql`UPDATE attendances SET points_earned = ${poin} WHERE id = ${r.id}`; ubah++ }
+    if (Number(r.points_earned) !== poin) {
+      if (!KERING) await sql`UPDATE attendances SET points_earned = ${poin} WHERE id = ${r.id}`
+      ubah++
+    }
   }
   console.log(`\n2026-11-19 "${ev.title}"`)
   console.log(`   kategori tetap YAYASAN_OPSIONAL, tarif 15 -> 10  (${ubah} dari ${rows.length} baris dihitung ulang)`)
@@ -80,7 +92,7 @@ for (const p of PERBAIKAN) {
   for (const r of rows) {
     const benar = CATEGORY_MATRIX[r.category as EventCategory]?.base
     if (benar !== undefined && Number(r.base_points) !== benar) {
-      await sql`UPDATE events SET base_points = ${benar} WHERE id = ${r.id}`
+      if (!KERING) await sql`UPDATE events SET base_points = ${benar} WHERE id = ${r.id}`
       ubah++
     }
   }
@@ -94,11 +106,15 @@ for (const p of PERBAIKAN) {
  * tetap terbaca di laporan; yang dihapus hanya sanksinya.
  */
 {
-  const hasil = await sql`
-    UPDATE attendances a SET points_earned = 0
-    FROM users u
-    WHERE u.id = a.user_id AND u.is_comdev AND a.status = 'ALFA' AND a.points_earned <> 0
-    RETURNING u.full_name, a.points_earned`
+  const hasil = KERING
+    ? await sql`
+        SELECT u.full_name, a.points_earned FROM attendances a JOIN users u ON u.id = a.user_id
+        WHERE u.is_comdev AND a.status = 'ALFA' AND a.points_earned <> 0`
+    : await sql`
+        UPDATE attendances a SET points_earned = 0
+        FROM users u
+        WHERE u.id = a.user_id AND u.is_comdev AND a.status = 'ALFA' AND a.points_earned <> 0
+        RETURNING u.full_name, a.points_earned`
   console.log(`\npotongan ALFA anggota COMDEV dinolkan: ${hasil.length} baris`)
 }
 
