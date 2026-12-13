@@ -83,8 +83,9 @@ function onVisible() {
 
 <template>
   <UiScreen>
-    <!-- Header polos menyatu mulus sampai ke atas status bar (tanpa gradasi) -->
-    <header class="relative -mx-4 -mt-[env(safe-area-inset-top,0px)] bg-canvas px-4 pb-3" style="padding-top: calc(env(safe-area-inset-top, 0px) + 14px)">
+    <!-- Header polos menyatu mulus sampai ke atas status bar (tanpa gradasi),
+         dan tetap menempel saat beranda digulir seperti UiScreenHeader. -->
+    <header class="sticky top-0 z-30 -mx-4 -mt-[env(safe-area-inset-top,0px)] bg-canvas px-4 pb-3" style="padding-top: calc(env(safe-area-inset-top, 0px) + 14px)">
       <div class="flex items-center gap-3">
         <NuxtLink
           to="/profil"

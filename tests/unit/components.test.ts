@@ -2,7 +2,7 @@
 import { mount } from '@vue/test-utils'
 import { Calendar } from 'lucide-vue-next'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { computed, defineComponent, h, onMounted, onUnmounted, ref, resolveComponent, watch } from 'vue'
+import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, resolveComponent, watch } from 'vue'
 import BottomSheet from '~/components/ui/BottomSheet.vue'
 import EmptyState from '~/components/ui/EmptyState.vue'
 import ErrorState from '~/components/ui/ErrorState.vue'
@@ -13,10 +13,12 @@ import StatusBadge from '~/components/ui/StatusBadge.vue'
 beforeAll(() => {
   Object.assign(globalThis, {
     computed,
+    reactive,
     ref,
     watch,
     onMounted,
     onUnmounted,
+    onBeforeUnmount,
     resolveComponent,
   })
 })
@@ -99,6 +101,57 @@ describe('UI Components', () => {
 
     wrapper.unmount()
     expect(document.documentElement.classList.contains('ds-scroll-locked')).toBe(false)
+  })
+
+  it('BottomSheet menyusut mengikuti visualViewport saat papan ketik iOS terbuka', async () => {
+    /*
+     * Papan ketik iOS tidak mengecilkan layout viewport, hanya visual
+     * viewport. Tanpa penyesuaian ini separuh formulir tertimbun papan ketik.
+     */
+    const vv = {
+      height: 844,
+      offsetTop: 0,
+      listeners: {} as Record<string, (() => void)[]>,
+      addEventListener(t: string, f: () => void) { (this.listeners[t] ??= []).push(f) },
+      removeEventListener(t: string, f: () => void) {
+        this.listeners[t] = (this.listeners[t] ?? []).filter(x => x !== f)
+      },
+      emit(t: string) { (this.listeners[t] ?? []).forEach(f => f()) },
+    }
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: vv })
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 844 })
+
+    const wrapper = mount(BottomSheet, {
+      props: { open: true, title: 'Buat Agenda Baru' },
+      slots: { default: '<input id="x">' },
+      attachTo: document.body,
+    })
+    await nextTick()
+
+    const lapisan = document.body.querySelector('[role="dialog"]')!.parentElement as HTMLElement
+    const lembar = document.body.querySelector('[role="dialog"]') as HTMLElement
+    expect(lapisan.style.height).toBe('844px')
+    expect(lembar.style.maxHeight).toBe('86%')
+    expect(lembar.className).toContain('pb-safe')
+
+    // Papan ketik naik: tinggi terlihat tinggal 844 - 336.
+    vv.height = 508
+    vv.emit('resize')
+    await nextTick()
+
+    expect(lapisan.style.height).toBe('508px')
+    expect(lembar.style.maxHeight).toContain('safe-area-inset-top')
+    expect(lembar.className).not.toContain('pb-safe')
+
+    // Papan ketik turun lagi.
+    vv.height = 844
+    vv.emit('resize')
+    await nextTick()
+    expect(lapisan.style.height).toBe('844px')
+    expect(lembar.style.maxHeight).toBe('86%')
+
+    wrapper.unmount()
+    expect(vv.listeners.resize).toHaveLength(0)
   })
 
   it('EmptyState memilih ilustrasi default, radar, atau ikon fallback saat none', () => {
