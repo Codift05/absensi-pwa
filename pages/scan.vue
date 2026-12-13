@@ -53,6 +53,22 @@ const maxTime = ref(currentWitaTime())
 const jamDitetapkan = ref(false)
 const jamDisentuh = ref(false)
 
+/**
+ * Jendela kamera sedang menunggu langkah 1, bukan sedang rusak atau ditolak.
+ * Keadaan ini tampil sebagai panel terang yang lebih pendek, bukan kotak hitam
+ * seukuran penuh: kotak hitam kosong terbaca seperti kamera yang mati total dan
+ * memakan hampir seluruh layar tanpa menyampaikan apa pun.
+ */
+const kameraMenunggu = computed(() => !jamDitetapkan.value && !cameraError.value && !blockedReason.value)
+
+/** Empat sudut bingkai bidik; warnanya ditentukan saat dirender. */
+const SUDUT_BIDIK = [
+  { kelas: 'left-0 top-0 rounded-tl-2xl border-l-4 border-t-4' },
+  { kelas: 'right-0 top-0 rounded-tr-2xl border-r-4 border-t-4' },
+  { kelas: 'bottom-0 left-0 rounded-bl-2xl border-b-4 border-l-4' },
+  { kelas: 'bottom-0 right-0 rounded-br-2xl border-b-4 border-r-4' },
+]
+
 function requestGeo(): Promise<{ latitude: number; longitude: number }> {
   return new Promise((resolve, reject) => {
     if (!import.meta.client || !('geolocation' in navigator)) {
@@ -353,37 +369,34 @@ function reset() {
         Jam masuk: LANGKAH 1 pada kedua jalur. Papan PIN terkunci dan kamera
         belum dinyalakan sampai jamnya ditetapkan di sini.
       -->
-      <div
-        class="ds-card mb-3 px-4 py-3"
-        :class="!jamDitetapkan ? 'ring-2 ring-emerald-deep/35' : ''"
-      >
+      <div class="ds-card mb-3 px-4 py-3.5">
         <div class="flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <label for="arrived-at" class="flex items-center gap-1.5 text-caption font-semibold text-text-primary">
-              <span
-                class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-deep text-[11px] font-bold text-white"
-                aria-hidden="true"
-              >1</span>
-              Jam Masuk (WITA)
-            </label>
-            <p class="mt-0.5 text-[11px] text-text-muted">
-              <template v-if="!jamDitetapkan">
-                Isi jam kamu benar-benar tiba, bukan jam sekarang. Maksimal {{ maxTime }} WITA.
-              </template>
-              <template v-else>
-                Boleh diubah selama belum terkirim. Maksimal {{ maxTime }} WITA.
-              </template>
-            </p>
-          </div>
+          <label for="arrived-at" class="flex min-w-0 items-center gap-1.5 text-body font-semibold text-text-primary">
+            <span
+              class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-deep text-[11px] font-bold text-white"
+              aria-hidden="true"
+            >1</span>
+            Jam Masuk (WITA)
+          </label>
           <input
             id="arrived-at"
             v-model="arrivedAt"
             type="time"
             :max="maxTime"
-            class="ds-input w-[112px] shrink-0 px-2.5 py-2 text-center font-semibold tabular-nums"
+            class="ds-input w-auto min-w-[112px] max-w-[160px] shrink-0 px-3 text-center font-semibold tabular-nums"
             @input="jamDisentuh = true"
           >
         </div>
+
+        <!--
+          Keterangan melebar penuh, tidak lagi terjepit di samping kolom jam,
+          dan hilang begitu jamnya ditetapkan: baris "Tercatat tiba ... ubah"
+          di bawah sudah menyampaikan hal yang sama tanpa mengulang jamnya
+          untuk ketiga kali dalam satu kartu.
+        -->
+        <p v-if="!jamDitetapkan" class="mt-2 text-[11px] leading-snug text-text-muted">
+          Isi jam kamu benar-benar tiba, bukan jam sekarang. Maksimal {{ maxTime }} WITA.
+        </p>
 
         <button
           v-if="!jamDitetapkan"
@@ -410,20 +423,26 @@ function reset() {
 
       <!-- Pemindai QR -->
       <div v-show="mode === 'qr'" class="flex flex-1 flex-col">
-        <div class="mb-2.5 flex items-center justify-center gap-1.5">
+        <div class="mb-2 flex items-center gap-1.5 px-0.5">
           <span
-            class="flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold"
-            :class="jamDitetapkan ? 'bg-emerald-deep text-white' : 'bg-canvas text-text-muted'"
+            class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold"
+            :class="jamDitetapkan ? 'bg-emerald-deep text-white' : 'bg-hairline text-text-muted'"
             aria-hidden="true"
           >2</span>
-          <span class="text-caption font-semibold" :class="jamDitetapkan ? 'text-text-primary' : 'text-text-muted'">
+          <span class="text-body font-semibold" :class="jamDitetapkan ? 'text-text-primary' : 'text-text-muted'">
             Pindai QR panitia
           </span>
         </div>
 
+        <!--
+          Jendela mengisi sisa ruang layar alih-alih memakai rasio tetap. Rasio
+          tetap menyisakan lubang kosong di bawahnya pada layar tinggi, dan
+          ukurannya ikut melompat setiap kali keadaannya berganti.
+        -->
         <div
-          class="relative mx-auto w-full overflow-hidden bg-ink"
-          style="border-radius: 28px; aspect-ratio: 1 / 1"
+          class="relative mx-auto w-full min-h-[220px] flex-1 overflow-hidden"
+          :class="kameraMenunggu ? 'border-2 border-dashed border-hairline bg-surface' : 'bg-ink'"
+          style="border-radius: 28px"
         >
           <video ref="videoEl" class="h-full w-full object-cover" playsinline muted />
 
@@ -433,20 +452,30 @@ function reset() {
             kamera yang rusak atau izin yang belum diberikan.
           -->
           <div
-            v-if="!jamDitetapkan && !cameraError && !blockedReason"
-            class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-ink px-8 text-center"
+            v-if="kameraMenunggu"
+            class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 px-10 text-center"
           >
-            <Clock :size="34" :stroke-width="1.8" class="text-white/70" aria-hidden="true" />
-            <p class="text-body text-[#D4D4D8]">Tetapkan jam masuk di atas dulu, baru kamera menyala.</p>
+            <span class="flex h-10 w-10 items-center justify-center rounded-full bg-canvas" aria-hidden="true">
+              <Clock :size="18" :stroke-width="2" class="text-text-muted" />
+            </span>
+            <p class="max-w-[19ch] text-[11px] leading-snug text-text-muted">
+              Kamera menyala setelah jam masuk ditetapkan.
+            </p>
           </div>
 
-          <!-- Bingkai sudut hijau emerald -->
+          <!--
+            Bingkai bidik. Saat menunggu ia tetap tampil dalam warna redup
+            supaya jendelanya terbaca sebagai tempat QR akan dibidik, bukan
+            bidang kosong; begitu kamera hidup ia menjadi hijau emerald.
+          -->
           <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div class="relative" style="width:68%;aspect-ratio:1/1">
-              <span class="absolute left-0 top-0 h-8 w-8 rounded-tl-2xl border-l-4 border-t-4 border-emerald" />
-              <span class="absolute right-0 top-0 h-8 w-8 rounded-tr-2xl border-r-4 border-t-4 border-emerald" />
-              <span class="absolute bottom-0 left-0 h-8 w-8 rounded-bl-2xl border-b-4 border-l-4 border-emerald" />
-              <span class="absolute bottom-0 right-0 h-8 w-8 rounded-br-2xl border-b-4 border-r-4 border-emerald" />
+            <div class="relative" style="width:62%;aspect-ratio:1/1">
+              <span
+                v-for="sudut in SUDUT_BIDIK"
+                :key="sudut.kelas"
+                class="absolute h-8 w-8"
+                :class="[sudut.kelas, kameraMenunggu ? 'border-hairline' : 'border-emerald']"
+              />
             </div>
           </div>
 
@@ -485,12 +514,12 @@ function reset() {
           </button>
         </div>
 
-        <p v-if="!blockedReason && !cameraError && jamDitetapkan" class="mt-4 text-center text-body text-text-muted">
+        <p v-if="!blockedReason && !cameraError && jamDitetapkan" class="mt-3 text-center text-caption text-text-muted">
           Arahkan kamera ke QR Code di layar panitia.<br>
           Kode berganti otomatis setiap 20 detik.
         </p>
 
-        <div class="mt-auto pt-6">
+        <div class="pt-5">
           <button type="button" class="ds-btn-dark ds-tap w-full" @click="mode = 'pin'">
             <KeyRound :size="18" :stroke-width="2.2" /> Gunakan PIN 6 Digit
           </button>
@@ -507,13 +536,24 @@ function reset() {
           <p class="text-caption text-amber-ink">{{ blockedReason }}</p>
         </div>
 
+        <!--
+          Label langkah dan kartunya dipusatkan bersama pada sisa ruang. Jalur
+          PIN isinya jauh lebih pendek daripada jalur QR, dan tanpa ini ia
+          menggantung di atas dengan lubang kosong sampai ke dasar layar.
+        -->
+        <div class="flex flex-1 flex-col justify-center">
+          <div class="mb-2 flex items-center gap-1.5 px-0.5">
+            <span
+              class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold"
+              :class="jamDitetapkan ? 'bg-emerald-deep text-white' : 'bg-hairline text-text-muted'"
+              aria-hidden="true"
+            >2</span>
+            <span class="text-body font-semibold" :class="jamDitetapkan ? 'text-text-primary' : 'text-text-muted'">
+              Masukkan PIN sesi
+            </span>
+          </div>
         <div class="ds-card p-4 text-center" :class="jamDitetapkan ? '' : 'opacity-55'">
-          <span
-            class="mx-auto flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold"
-            :class="jamDitetapkan ? 'bg-emerald-deep text-white' : 'bg-canvas text-text-muted'"
-            aria-hidden="true"
-          >2</span>
-          <h2 class="mt-2 text-h2 font-bold text-text-primary">PIN Sesi Kegiatan</h2>
+          <h2 class="text-h2 font-bold text-text-primary">PIN Sesi Kegiatan</h2>
           <p class="mt-0.5 text-caption text-text-muted">
             <template v-if="jamDitetapkan">Masukkan 6 digit PIN yang dibacakan panitia.</template>
             <template v-else>Tetapkan jam masuk di atas dulu, baru PIN terbuka.</template>
@@ -546,8 +586,9 @@ function reset() {
             {{ locating ? 'Memeriksa lokasi…' : submitting ? 'Mengirim…' : 'Kirim Presensi' }}
           </button>
         </div>
+        </div>
 
-        <div class="mt-auto pt-6">
+        <div class="pt-5">
           <button type="button" class="ds-btn-ghost ds-tap w-full" @click="mode = 'qr'">
             <QrCode :size="18" :stroke-width="2.2" /> Kembali ke Pemindai QR
           </button>
